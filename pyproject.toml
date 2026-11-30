@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.8"
-authors = [{ name = "Errant Solutions", email = "hello@errant.solutions" }]
+authors = [{ name = "Errant Solutions", email = "hello@support.errant.solutions" }]
 keywords = ["docker", "cis", "container", "security", "audit"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
