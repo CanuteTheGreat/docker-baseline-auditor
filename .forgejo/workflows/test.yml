@@ -18,6 +18,10 @@ concurrency:
   group: "latest:${{ github.workflow }}@${{ github.ref }}"
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
+# Least privilege: this workflow only reads the repo (no secrets, no pushes).
+permissions:
+  contents: read
+
 jobs:
   test:
     # colo-only lane (rw-man-01, ctg-infrastructure ci-runners/rw-man-colo): security-tool CI never
