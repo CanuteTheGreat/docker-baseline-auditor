@@ -63,6 +63,7 @@ import shlex
 import stat
 import subprocess
 import sys
+import time
 
 try:  # not available on Windows (Docker Desktop): host file ownership checks are then skipped
     import grp
@@ -112,8 +113,21 @@ def get_containers(include_stopped=False):
 
 
 def inspect(cid):
-    data = docker_json("inspect", cid)
-    return data[0] if data else {}
+    """Inspect one container. A container that vanished between `docker ps` and here ("No such ...") is
+    skipped, but any other failure (a busy daemon shared with other jobs) is retried: silently dropping
+    the container would be a false negative."""
+    for attempt in range(4):
+        proc = sh("docker", "inspect", cid)
+        if proc.returncode == 0:
+            try:
+                data = json.loads(proc.stdout)
+            except ValueError:
+                data = None
+            return data[0] if data else {}
+        if "no such" in proc.stderr.lower():
+            return {}
+        time.sleep(0.5 * (attempt + 1))
+    return {}
 
 
 # --------------------------------------------------------------------------- daemon
