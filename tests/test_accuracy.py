@@ -156,6 +156,9 @@ def load_or_build_oracle():
         os.rename(ORACLE_CACHE + ".tmp", ORACLE_CACHE)
 
 
+MEMORY_CHANGED = set()
+
+
 def setUpModule():
     global PREFIX, NAMES, TOOL_IDS
     PREFIX, NAMES = "", {}
@@ -170,6 +173,12 @@ def setUpModule():
         TOOL_IDS = {c["name"]: {f["id"] for f in c["findings"]} for c in json.loads(p.stdout)["containers"]
                     if c["name"] in NAMES}
         TOOL_IDS = {n: TOOL_IDS.get(n, set()) for n in NAMES}
+        # The oracle (Docker Bench) judged the containers as started; the tool judged them just now.
+        # Some CI hosts cap uncapped containers after they start (HostConfig.Memory 0 -> 2 GiB), so a
+        # memory-limit verdict (5.11) is only comparable for containers whose limit did not change.
+        global MEMORY_CHANGED
+        now = {d["Name"].lstrip("/"): d for d in json.loads(docker("inspect", *NAMES))}
+        MEMORY_CHANGED = {n for n in NAMES if now[n]["HostConfig"].get("Memory") != INSPECT[n]["HostConfig"].get("Memory")}
     except Exception:
         if not MUTATION_RUN:
             tearDownModule()
@@ -225,6 +234,8 @@ class TestAgainstDockerBench(unittest.TestCase):
             for cid in COMPARED:
                 if cid == "5.2" and not APPARMOR:
                     continue
+                if cid == "5.11" and name in MEMORY_CHANGED:
+                    continue  # the host capped this container after Docker Bench judged it (see setUpModule)
                 tool, bench = cid in TOOL_IDS[name], cid in BENCH_IDS[name]
                 if cid == "5.4":
                     bench = bool(hc.get("CapAdd"))  # see module docstring: Docker Bench's 5.4 is broken
