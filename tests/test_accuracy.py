@@ -156,6 +156,9 @@ def load_or_build_oracle():
         os.rename(ORACLE_CACHE + ".tmp", ORACLE_CACHE)
 
 
+DIAG = ""
+
+
 def setUpModule():
     global PREFIX, NAMES, TOOL_IDS
     PREFIX, NAMES = "", {}
@@ -169,6 +172,10 @@ def setUpModule():
         assert p.returncode in (0, 1), p.stderr
         TOOL_IDS = {c["name"]: {f["id"] for f in c["findings"]} for c in json.loads(p.stdout)["containers"]
                     if c["name"] in NAMES}
+        global DIAG
+        DIAG = "tool saw %d/%d corpus containers, missing %s; docker ps -a for corpus: %s" % (
+            len(TOOL_IDS), len(NAMES), sorted(set(NAMES) - set(TOOL_IDS)),
+            docker("ps", "-a", "--filter", "name=" + PREFIX, "--format", "{{.Names}}={{.Status}}", check=False).replace("\n", " "))
         TOOL_IDS = {n: TOOL_IDS.get(n, set()) for n in NAMES}
     except Exception:
         if not MUTATION_RUN:
@@ -238,7 +245,8 @@ class TestAgainstDockerBench(unittest.TestCase):
                     continue
                 if tool != bench:
                     wrong.append((suffix, cid, "tool=%s reference=%s" % (tool, bench)))
-        self.assertEqual(wrong, [])
+        self.maxDiff = None
+        self.assertEqual(wrong, [], DIAG)
 
     def test_read_only_sensitive_mount_is_reported_at_lower_severity(self):
         name = PREFIX + "-etcro"
