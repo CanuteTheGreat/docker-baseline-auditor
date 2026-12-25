@@ -173,8 +173,10 @@ def setUpModule():
         TOOL_IDS = {c["name"]: {f["id"] for f in c["findings"]} for c in json.loads(p.stdout)["containers"]
                     if c["name"] in NAMES}
         global DIAG
-        DIAG = "tool saw %d/%d corpus containers, missing %s; docker ps -a for corpus: %s" % (
-            len(TOOL_IDS), len(NAMES), sorted(set(NAMES) - set(TOOL_IDS)),
+        bare = [n for n in NAMES if n.endswith("-bare")][0]
+        DIAG = "bare: tool=%s Memory=%r NanoCpus=%r; docker=%s; tool saw %d/%d corpus containers, missing %s; docker ps -a for corpus: %s" % (
+            sorted(TOOL_IDS.get(bare, [])), INSPECT[bare]["HostConfig"].get("Memory"), INSPECT[bare]["HostConfig"].get("NanoCpus"),
+            docker("version", "--format", "{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}", check=False), len(TOOL_IDS), len(NAMES), sorted(set(NAMES) - set(TOOL_IDS)),
             docker("ps", "-a", "--filter", "name=" + PREFIX, "--format", "{{.Names}}={{.Status}}", check=False).replace("\n", " "))
         TOOL_IDS = {n: TOOL_IDS.get(n, set()) for n in NAMES}
     except Exception:
