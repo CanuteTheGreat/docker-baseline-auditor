@@ -350,17 +350,30 @@ def all_mutmut_keys(mutants):
     keys = {}
     for p in glob.glob(os.path.join(mutants, "**", "*.meta"), recursive=True):
         try:
-            d = json.load(open(p))
-        except ValueError:
-            continue
-        for k, v in d.get("exit_code_by_key", {}).items():
-            keys[k] = v
+            with open(p) as f:
+                keys.update(json.load(f)["exit_code_by_key"])
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise SystemExit(f"mutmut: invalid metadata in {p}: {exc}") from exc
     return keys
+
+
+def check_mutmut_run(names):
+    """Unselected mutants normally have null status. Selected ones must be complete."""
+    keys = all_mutmut_keys("mutants")
+    if not keys:
+        raise SystemExit("mutmut run produced no mutant metadata")
+    selected = names or keys
+    incomplete = [k for k in selected if keys.get(k) in (None, 2)]
+    if incomplete:
+        raise SystemExit(f"mutmut run: {len(incomplete)} missing or interrupted result(s), first: {incomplete[0]}")
+    print(f"MUTATION: verified results for {len(selected)} mutants")
 
 
 def cmd_mutmut_targets(a):
     diff = open(a.diff).read()
     keys = all_mutmut_keys(a.mutants)
+    if not keys:
+        raise SystemExit("mutmut: generation produced no mutant metadata")
     touched = changed_lines(diff)
     wanted = set()
     everything = False
@@ -526,6 +539,10 @@ def main():
     p.add_argument("--relative", default="")
     p.add_argument("--kind", default="cargo", choices=["cargo", "pit", "mutmut"])
     p.add_argument("paths", nargs="*")
+    publish = sub.add_parser("publish")
+    publish.add_argument("--id", required=True)
+    check = sub.add_parser("mutmut-check")
+    check.add_argument("names", nargs="*")
     m = sub.add_parser("mutmut-targets")
     m.add_argument("--diff", required=True)
     m.add_argument("--mutants", default="mutants")
@@ -542,6 +559,10 @@ def main():
     if a.cmd == "plan":
         if a.mode == "": a.mode = "auto"
         cmd_plan(a)
+    elif a.cmd == "publish":
+        store_push(a.id)
+    elif a.cmd == "mutmut-check":
+        check_mutmut_run(a.names)
     elif a.cmd == "mutmut-targets":
         cmd_mutmut_targets(a)
     else:

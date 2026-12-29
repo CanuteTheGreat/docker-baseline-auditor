@@ -78,14 +78,24 @@ docker exec -w /src -e MIN="$MIN" -e REPORT="$REPORT" -e CHILDREN="$CHILDREN" -e
   if [ -x ci/setup.sh ]; then ci/setup.sh; fi
   pip install -q --disable-pip-version-check --root-user-action=ignore "mutmut==3.8.0" "pytest>=8,<9" >/dev/null
   rm -rf mutants
+  fail_mutmut() {
+    echo "MUTATION ERROR: $1" >&2
+    tail -c 4000 "$2" >&2
+    exit 1
+  }
   NAMES=""
   if [ "$MODE" = incremental ] || [ "$SAMPLE" -gt 1 ]; then
     # generate the mutants and the test->function map (a filter that matches nothing stops
     # mutmut right after that), then pick the mutants to run
-    mutmut run "__generate_only__" > /tmp/mutmut-gen.log 2>&1 || true
+    # 3.8.0 deliberately rejects this filter after generating metadata.
+    if ! mutmut run --max-children "$CHILDREN" "__generate_only__" > /tmp/mutmut-gen.log 2>&1; then
+      grep -Fxq "AssertionError: Filtered for specific mutants, but nothing matches" /tmp/mutmut-gen.log ||
+        fail_mutmut "mutmut generation failed" /tmp/mutmut-gen.log
+    fi
   fi
   if [ "$MODE" = incremental ]; then
-    NAMES=$(python3 ci/mutation-incremental.py mutmut-targets --diff "$DIFF" --mutants mutants --sample "$SAMPLE")
+    NAMES=$(python3 ci/mutation-incremental.py mutmut-targets --diff "$DIFF" --mutants mutants --sample "$SAMPLE") ||
+      fail_mutmut "mutmut target selection failed" /tmp/mutmut-gen.log
     if [ -z "$NAMES" ]; then
       echo "MUTATION: no mutants in the code changed since the last green run"
       python3 ci/mutation-incremental.py gate --id "$MUT_ID" --kind mutmut --mode incremental --allow-empty -- mutants
@@ -107,10 +117,17 @@ EOF
   # shellcheck disable=SC2086
   ulimit -d "$DATA_KB"
   echo "MUTATION: per-process data cap $((DATA_KB / 1024)) MiB ($CHILDREN children)"
-  mutmut run --max-children "$CHILDREN" $NAMES > /tmp/mutmut.log 2>&1 || { tail -c 4000 /tmp/mutmut.log; exit 1; }
-  mutmut export-cicd-stats >/dev/null
+  mutmut run --max-children "$CHILDREN" $NAMES > /tmp/mutmut.log 2>&1 || fail_mutmut "mutmut run failed" /tmp/mutmut.log
+  # Validate this selection before handing off a shard or advancing the baseline.
+  # shellcheck disable=SC2086
+  python3 ci/mutation-incremental.py mutmut-check $NAMES ||
+    fail_mutmut "incomplete mutmut run" /tmp/mutmut.log
   rc=0
   if [ "$MODE" = full ]; then
+    # Only the full score needs JSON. The incremental gate reads .meta directly.
+    mutmut export-cicd-stats || fail_mutmut "mutmut export-cicd-stats failed" /tmp/mutmut.log
+    [ -s mutants/mutmut-cicd-stats.json ] ||
+      fail_mutmut "export produced no mutants/mutmut-cicd-stats.json" /tmp/mutmut.log
     python - <<EOF || rc=1
 import json, os, sys
 s = json.load(open("mutants/mutmut-cicd-stats.json"))
@@ -137,6 +154,8 @@ EOF
 # the new baseline (nightly.yml caches .mutation-baseline when the job succeeds)
 if [ $rc = 0 ]; then
   mkdir -p .mutation-baseline
-  docker cp "$NAME:/src/.mutation-baseline/$MUT_ID" .mutation-baseline/ 2>/dev/null || true
+  docker cp "$NAME:/src/.mutation-baseline/$MUT_ID" .mutation-baseline/
+  # Only the host has the Actions environment needed to update the shared baseline.
+  python3 ci/mutation-incremental.py publish --id "$MUT_ID"
 fi
 exit $rc
