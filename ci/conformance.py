@@ -340,7 +340,7 @@ def check_exceptions(exceptions, tools, today):
         if e.get("tool") not in tools:
             bad.append("cli-exceptions.json: unknown tool %r" % e.get("tool"))
         try:
-            datetime.date.fromisoformat(e.get("recheck", ""))
+            datetime.datetime.strptime(e.get("recheck", ""), "%Y-%m-%d")
         except ValueError:
             bad.append("cli-exceptions.json: bad recheck date %r" % e.get("recheck"))
         if e.get("recheck", "9999") < today:
