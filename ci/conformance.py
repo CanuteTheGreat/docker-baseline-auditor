@@ -33,7 +33,7 @@ RULES = (
     "legacy-flags", "block-synced", "ci-files-synced",
 )
 INTERNAL_NAMES = ("forgejo", "canutethegreat.com", "occlumency", "ctg-infrastructure", "rw-man", "ollivanders")
-GROUPS_OK = {"usage", "positional arguments", "options", "Target", "Input", "Output", "Failing", "Network", "Checks",
+GROUPS_OK = {"usage", "positional arguments", "options", "optional arguments", "Target", "Input", "Output", "Failing", "Network", "Checks",
              "Examples", "Exit codes"}
 STEM_RE = re.compile(r"^(?P<cmd>[a-z0-9-]+) (?P<ver>\d+\.\d+\.\d+)$")
 

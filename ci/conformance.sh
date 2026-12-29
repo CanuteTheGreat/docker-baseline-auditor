@@ -14,7 +14,10 @@ docker run -d --name "$NAME" --memory 2g --cpus 2 --cpu-shares 64 --pids-limit 5
   --tmpfs "/tmp:rw,exec,mode=1777,size=${CI_TMP_SIZE:-384m}" -e PIP_NO_CACHE_DIR=1 "$IMAGE" sleep 900 >/dev/null
 docker cp . "$NAME:/src"
 docker exec -w /src "$NAME" sh -ec '
-  if [ -x ci/setup.sh ]; then ci/setup.sh; fi
   python --version
+  # only what the conformance fixtures import (not the test suite'"'"'s setup: no docker socket, no apt packages here)
+  if [ -f tests/conformance_requirements.txt ]; then
+    pip install -q --disable-pip-version-check --root-user-action=ignore -r tests/conformance_requirements.txt
+  fi
   python ci/conformance.py --tool-dir .
 '
