@@ -272,13 +272,13 @@ class TestCli(Base):
         self.assertIn("FAIL: findings at or above LOW (exit 1)", p.stdout)
 
     def test_docker_cli_missing_exits_2(self):
-        p = run_tool(env=dict(os.environ, PATH=tempfile.mkdtemp()))
+        p = run_tool("--live", env=dict(os.environ, PATH=tempfile.mkdtemp()))
         self.assertEqual(p.returncode, 2)
         self.assertIn("`docker` CLI not found", p.stderr)
 
     def test_daemon_unreachable_exits_2(self):
         env = dict(os.environ, DOCKER_HOST="unix:///nonexistent/docker.sock")
-        p = run_tool(env=env)
+        p = run_tool("--live", env=env)
         self.assertEqual(p.returncode, 2)
         self.assertIn("`docker ps` failed", p.stderr)
         p = run_tool("--json", env=env)

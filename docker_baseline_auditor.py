@@ -2,58 +2,13 @@
 """
 docker-baseline-auditor: read-only Docker security baseline checker.
 
-Checks the Docker daemon, the Docker host's files and every running container
-against the CIS Docker Benchmark v1.6.0. Every finding carries its CIS
-recommendation id (e.g. 5.5 = privileged container), so results line up with
-the benchmark and with Docker Bench for Security. Zero dependencies beyond the
-`docker` CLI already on the host. Never modifies anything: `docker info`,
-`docker network inspect`, `docker ps` and `docker inspect` plus local stat()
-calls only.
-
-Usage:
-    docker-baseline-auditor [--json] [--fail-on high|medium|low|never]
-                            [--include IDS] [--exclude IDS] [--all]
-    docker-baseline-auditor --dockerfile PATH ... --compose PATH ... [--live]
-
-Static scan (--dockerfile / --compose, repeatable, files or directories): the
-same CIS ids are checked in Dockerfiles and Compose files before anything is
-built or started, with no docker CLI or daemon needed. Dockerfile: root user
-(4.1), no HEALTHCHECK (4.6), package index update on its own RUN line (4.7),
-ADD instead of COPY (4.9), secrets in ENV/ARG (4.10), ':latest'/untagged base
-images, a download piped into a shell, EXPOSE 22, world-writable chmod. Compose:
-every container check a compose key can express (4.1, 5.2, 5.4-5.6, 5.8, 5.10,
-5.11, 5.13-5.18, 5.20-5.22, 5.26, 5.27, 5.29, 5.31, 5.32), plus hardcoded
-secrets in `environment`.
-
-What is checked:
-  daemon (2.x)   inter-container traffic on the default bridge (2.2), log level
-                 (2.3), insecure registries (2.5), aufs (2.6), TLS on a TCP
-                 socket (2.7), user namespaces / rootless (2.9), centralized
-                 logging (2.13), no-new-privileges default (2.14), live restore
-                 (2.15), userland proxy (2.16), experimental features (2.18)
-  host files     docker.service / docker.socket units (3.1-3.4), /etc/docker
-  (3.x)          (3.5/3.6), the Docker socket (3.15/3.16), daemon.json
-                 (3.17/3.18); only when the daemon is local
-  content trust  DOCKER_CONTENT_TRUST not enabled for this shell (4.5)
-  containers     configured to run as root (4.1), AppArmor/seccomp unconfined
-  (4.x/5.x)      (5.2/5.22), added capabilities (5.4), privileged (5.5),
-                 sensitive host paths mounted (5.6), privileged host ports
-                 (5.8), host network (5.10), memory limit (5.11), read-only
-                 root filesystem (5.13), ports bound to every interface (5.14),
-                 unbounded restart policy (5.15), host PID/IPC/UTS/user namespaces
-                 (5.16/5.17/5.21/5.31), host devices (5.18), shared mount
-                 propagation (5.20), no-new-privileges (5.26), health check
-                 (5.27), pids limit (5.29), Docker socket mounted (5.32) and
-                 ':latest'/untagged images (ops hygiene, no CIS id)
-
-Exit codes (shared CLI contract, docs/CLI-CONTRACT.md): 0 = nothing at or above --fail-on
-(default: high), 1 = at least one such finding, 2 = bad usage or input error, or (legacy,
-kept) the docker CLI is missing or the daemon can't be reached (the audit is skipped rather
-than reporting "0 containers checked"), 3 = unexpected runtime error. --json prints one object
-with schema_version, tool, version and exit_code; --quiet prints nothing on stdout. No data
-leaves the host.
+Checks the Docker daemon, the Docker host's files and every running container against the CIS
+Docker Benchmark v1.6.0, and (with --dockerfile / --compose) Dockerfiles and Compose files
+before anything is built or started. Every finding carries its CIS recommendation id.
+Never modifies anything. Run `docker-baseline-auditor --help` for the options, examples and
+exit codes; the checks are listed in the README.
 """
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 
 import argparse
 import json
@@ -924,52 +879,305 @@ def run(args):
             "engine": info.get("ServerVersion"), "local_checks": sock is not None}
 
 
+ERRANT_CLI_INFO = {  # read by ci/gen_tools_table.py and ci/conformance.py (docs/CLI-STANDARD.md)
+    "network": False,  # talks to the local `docker` CLI only: no connection to a target of its own, so no --timeout
+    "unreachable_exit": 2,  # a missing docker CLI or an unreachable daemon: legacy exit 2, with the legacy stderr line
+    "fail_on_aliases": {},
+    "legacy_flags": [],
+    "no_fail_on": None,
+}
+
+EXAMPLES = """\
+Examples:
+  $ docker-baseline-auditor --live
+  $ docker-baseline-auditor --live --fail-on medium --json
+  $ docker-baseline-auditor --dockerfile . --compose docker-compose.yml
+  $ docker-baseline-auditor --live --include 5 --all
+
+Failing:
+  --fail-on high (the default) exits 1 when a HIGH finding exists, medium when
+  a MEDIUM or HIGH one does, low for LOW and above, never always exits 0 for
+  findings. INFO findings never fail.
+
+Exit codes:
+  0  no finding at or above --fail-on
+  1  at least one finding at or above --fail-on
+  2  usage or input error (a path that does not exist, a Compose file that
+     cannot be parsed); also, legacy code kept for existing scripts, the
+     docker CLI is missing or the daemon cannot be reached
+  3  unexpected error
+"""
+
+
+def build_parser():
+    parser = ErrantParser(
+        prog="docker-baseline-auditor",
+        description="Audit a Docker host and its containers against the CIS Benchmark.\n\n"
+                    "Checks the daemon, the host files and every running container, and with --dockerfile "
+                    "or --compose the files before anything is built or started.",
+        epilog=EXAMPLES)
+    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    tgt = parser.add_argument_group("Target")
+    tgt.add_argument("--live", action="store_true",
+                     help="audit the live daemon, its host files and its running containers; alone, or with "
+                          "--dockerfile/--compose to add them")
+    tgt.add_argument("--all", action="store_true", help="also audit stopped containers")
+    tgt.add_argument("--dockerfile", action="append", metavar="PATH",
+                     help="static scan of a Dockerfile, or every Dockerfile under a directory (repeatable; "
+                          "no docker daemon needed)")
+    tgt.add_argument("--compose", action="append", metavar="PATH",
+                     help="static scan of a Compose file, or every compose*.y(a)ml under a directory "
+                          "(repeatable; no docker daemon needed)")
+    tgt.add_argument("--daemon-json", metavar="PATH", help="daemon.json to read (default /etc/docker/daemon.json)")
+    chk = parser.add_argument_group("Checks")
+    chk.add_argument("--include", metavar="IDS", help="only these CIS ids/sections, comma-separated (e.g. 2,5.5)")
+    chk.add_argument("--exclude", metavar="IDS", help="skip these CIS ids/sections, comma-separated (e.g. 5.27,2.13)")
+    out = parser.add_argument_group("Output")
+    out.add_argument("--json", action="store_true", help="emit machine-readable JSON instead of the text report")
+    out.add_argument("-q", "--quiet", action="store_true",
+                     help="print nothing on stdout; the exit code (and errors on stderr) are the result")
+    fail = parser.add_argument_group("Failing")
+    errant_add_fail_on(fail, "high", what="a finding")
+    parser.add_argument("--host-root", default="/", metavar="DIR", help=argparse.SUPPRESS)
+    return parser
+
+
+# BEGIN errant_cli
+# Shared command-line block of the Errant Solutions free tools (stdlib only, Python 3.8+).
+# Source of truth: errant-solutions-web/ci/errant_cli.py. It is vendored between the BEGIN/END markers
+# into every single-file tool by ci/sync-errant-cli.py: do not edit the copy in a tool, edit the source
+# and run the sync. Standard: errant-solutions-web/docs/CLI-STANDARD.md.
+import argparse as _ec_argparse
+import difflib as _ec_difflib
+import os as _ec_os
+import re as _ec_re
+import shutil as _ec_shutil
+import sys as _ec_sys
+import textwrap as _ec_textwrap
+
+ERRANT_CLI_VERSION = 1
+ERRANT_HELP_COLUMNS = 80
+ERRANT_FAIL_ON = ("high", "medium", "low", "never")
+
+
+def errant_error(prog, what, todo):
+    """The one error style: `<command>: error: <what> (<what to do>)` on stderr. Returns the line."""
+    line = "%s: error: %s (%s)" % (prog, what, todo)
+    print(line, file=_ec_sys.stderr)
+    return line
+
+
+def errant_selftest():
+    """Call first thing in main(): ERRANT_SELFTEST_CRASH=1 forces an unexpected error, so exit code 3 is testable."""
+    if _ec_os.environ.get("ERRANT_SELFTEST_CRASH"):
+        raise RuntimeError("forced by ERRANT_SELFTEST_CRASH")
+
+
+def errant_unexpected(prog, exc):
+    """The one line for an unexpected error (no traceback); returns the exit code 3."""
+    errant_error(prog, "unexpected %s: %s" % (type(exc).__name__, exc),
+                 "this is a bug in %s, please report it at https://errant.solutions/contact.html" % prog)
+    return 3
+
+
+def errant_legacy_exit(code, reason):
+    """One stderr line for an exit code kept for existing scripts, e.g. `exit 2 (legacy: unreachable target)`."""
+    print("exit %d (legacy: %s)" % (code, reason), file=_ec_sys.stderr)
+
+
+def errant_positive_seconds(text):
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0.0
+    if not value > 0 or value != value or value == float("inf"):
+        raise _ec_argparse.ArgumentTypeError("must be a number of seconds above 0, e.g. 10")
+    return value
+
+
+def errant_add_timeout(parser, default=10.0, what="each network request"):
+    """`--timeout SECONDS` for every tool that talks to the network."""
+    return parser.add_argument("--timeout", type=errant_positive_seconds, default=default, metavar="SECONDS",
+                               help="give up on %s after SECONDS (default %g)" % (what, default))
+
+
+def errant_add_fail_on(parser, default, aliases=None, what="a finding", extra=""):
+    """The one `--fail-on` flag: high|medium|low|never. `aliases` maps a legacy value onto one of them
+    (accepted, documented in --help, same exit code as before). Read it with errant_fail_on(args.fail_on, aliases)."""
+    aliases = dict(aliases or {})
+    note = ""
+    if aliases:
+        note = " Also accepted: %s." % ", ".join("%s (= %s)" % (k, v) for k, v in sorted(aliases.items()))
+    return parser.add_argument(
+        "--fail-on", choices=list(ERRANT_FAIL_ON) + sorted(aliases), default=default,
+        metavar="{%s}" % ",".join(ERRANT_FAIL_ON),
+        help="exit 1 when %s is at or above this severity; never = always exit 0 for findings "
+             "(default %s).%s%s" % (what, default, note, (" " + extra) if extra else ""))
+
+
+def errant_fail_on(value, aliases=None):
+    """Map an accepted alias onto high|medium|low|never."""
+    return (aliases or {}).get(value, value)
+
+
+def errant_severity_reaches(severity, fail_on):
+    """True when `severity` (high|medium|low, any case) is at or above the canonical `fail_on` threshold."""
+    if fail_on == "never":
+        return False
+    order = {"low": 1, "medium": 2, "high": 3}
+    return order.get(str(severity).lower(), 0) >= order[fail_on]
+
+
+class ErrantFormatter(_ec_argparse.RawDescriptionHelpFormatter):
+    """Help at most 80 columns wide, whatever the terminal says; description and epilog are wrapped per
+    paragraph (a paragraph with an indented line, such as `Examples:` or `Exit codes:` blocks, is kept as written); a long {a,b,c} choice list is
+    shown as the option's name in the usage and spelled out in its help text."""
+
+    def __init__(self, prog, indent_increment=2, max_help_position=24, width=None):
+        if width is None:
+            width = min(_ec_shutil.get_terminal_size().columns, ERRANT_HELP_COLUMNS) - 2
+        super().__init__(prog, indent_increment, max_help_position, width)
+
+    def _fill_text(self, text, width, indent):
+        out = []
+        for para in _ec_re.split(r"\n\s*\n", text.strip("\n")):
+            lines = para.split("\n")
+            if lines[0][:1] in (" ", "\t", "$") or any(ln[:1] in (" ", "\t") for ln in lines[1:]):
+                out.append("\n".join(indent + ln if ln.strip() else ln for ln in lines))
+            else:
+                out.append(_ec_textwrap.fill(" ".join(p.strip() for p in lines), max(width, 20), initial_indent=indent,
+                                             subsequent_indent=indent, break_long_words=False, break_on_hyphens=False))
+        return "\n\n".join(out)
+
+    @staticmethod
+    def _long_choices(action):
+        return (action.metavar is None and action.choices is not None
+                and len(",".join(str(c) for c in action.choices)) > 24)
+
+    def _metavar_formatter(self, action, default_metavar):
+        if self._long_choices(action):
+            name = action.dest.upper() if action.option_strings else action.dest
+            return lambda tuple_size: (name,) * tuple_size
+        return super()._metavar_formatter(action, default_metavar)
+
+    def _get_help_string(self, action):
+        text = action.help or ""
+        if self._long_choices(action):
+            text += " (one of: %s)" % ", ".join(str(c) for c in action.choices)
+        return text
+
+
+class ErrantParser(_ec_argparse.ArgumentParser):
+    """argparse with the Errant standard behaviour: no abbreviations, did-you-mean for flags and choices,
+    help on stderr and exit 2 when nothing (or a required argument) is given, errors in the one style
+    `<command>: error: <what> (<what to do>)`, exit code 2 for every usage error."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("allow_abbrev", False)
+        kwargs.setdefault("formatter_class", ErrantFormatter)
+        self._ec_help_on_empty = kwargs.pop("help_on_empty", True)
+        super().__init__(*args, **kwargs)
+
+    # -- helpers -------------------------------------------------------------------------------------------
+    def _ec_flags(self):
+        return sorted(f for a in self._actions for f in a.option_strings if f.startswith("--"))
+
+    def _ec_known(self):
+        return {f for a in self._actions for f in a.option_strings}
+
+    def _ec_hint(self):
+        return "run `%s --help`" % self.prog
+
+    def fail(self, what, todo=None):
+        """Usage error from tool code: `<command>: error: <what> (<todo>)`, exit 2."""
+        errant_error(self.prog, what, todo or self._ec_hint())
+        _ec_sys.exit(2)
+
+    def _ec_check_flags(self, args):
+        """Unknown flags are reported first (before a missing required argument hides them)."""
+        known = self._ec_known()
+        for tok in args:
+            if tok == "--":
+                return
+            if not tok.startswith("-") or tok == "-" or _ec_re.match(r"^-\d", tok):
+                continue
+            name = tok.split("=", 1)[0] if tok.startswith("--") else tok[:2]
+            if name in known:
+                continue
+            near = [f for f in self._ec_flags() if name.startswith("--") and f.startswith(name)][:3]  # an abbreviation
+            near = near or _ec_difflib.get_close_matches(name, self._ec_flags(), n=2, cutoff=0.6)
+            todo = ("did you mean %s? run `%s --help` for all options" % (" or ".join(near), self.prog)
+                    if near else self._ec_hint() + " for the options")
+            self.fail("unknown option %s" % name, todo)
+
+    # -- argparse hooks ------------------------------------------------------------------------------------
+    def parse_known_args(self, args=None, namespace=None):
+        argv = list(_ec_sys.argv[1:] if args is None else args)
+        if not argv and self._ec_help_on_empty and self.prefix_chars:
+            self.print_help(_ec_sys.stderr)
+            _ec_sys.exit(2)
+        self._ec_check_flags(argv)
+        return super().parse_known_args(argv, namespace)
+
+    def error(self, message):
+        m = _ec_re.match(r"the following arguments are required: (.*)$", message)
+        if m:
+            self.print_help(_ec_sys.stderr)
+            print(file=_ec_sys.stderr)
+            self.fail("missing required argument: %s" % m.group(1), "see the usage above")
+        m = _ec_re.match(r"unrecognized arguments: (.*)$", message)
+        if m:
+            self.fail("unexpected argument %s" % m.group(1).split()[0], self._ec_hint())
+        m = _ec_re.match(r"argument (.+?): invalid choice: '?(.*?)'? \(choose from (.*)\)$", message)
+        if m:
+            names, bad, shown = m.groups()
+            choices = [c.strip().strip("'") for c in shown.split(", ")]
+            near = _ec_difflib.get_close_matches(bad, choices, n=2, cutoff=0.5)
+            near = near or [c for c in choices if c.lower() == bad.lower()]
+            lead = "did you mean %s? " % " or ".join("'%s'" % n for n in near) if near else ""
+            self.fail("invalid value '%s' for %s" % (bad, names.split("/")[0]),
+                      "%schoose from %s" % (lead, ", ".join(choices)))
+        m = _ec_re.match(r"argument (.+?): expected (one argument|at least one argument|\d+ arguments?)$", message)
+        if m:
+            self.fail("%s needs a value" % m.group(1).split("/")[0], "for example `%s %s VALUE`; %s"
+                      % (self.prog, m.group(1).split("/")[0], self._ec_hint()))
+        m = _ec_re.match(r"argument (.+?): invalid (int|float|\w+) value: '?(.*?)'?$", message)
+        if m:
+            kind = {"int": "a whole number", "float": "a number"}.get(m.group(2), "a " + m.group(2))
+            self.fail("invalid value '%s' for %s" % (m.group(3), m.group(1).split("/")[0]), "expected " + kind)
+        m = _ec_re.match(r"argument (.+?): (.*)$", message)
+        if m:
+            self.fail("%s: %s" % (m.group(1).split("/")[0], m.group(2)), self._ec_hint())
+        self.fail(message, self._ec_hint())
+# END errant_cli
+
+
 def main(argv=None):
     """Entry point. Any unexpected exception is a runtime error (exit 3), never a bare traceback exit 1."""
     try:
+        errant_selftest()
         return _main(argv)
     except Exception as exc:  # SystemExit (argparse usage errors, exit 2) is not an Exception
-        print("docker-baseline-auditor: error: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
-        return 3
+        return errant_unexpected("docker-baseline-auditor", exc)
 
 
 def _main(argv=None):
-    parser = argparse.ArgumentParser(
-        prog="docker-baseline-auditor",
-        description="Read-only Docker security baseline checker (CIS Docker Benchmark v1.6.0 ids): "
-                    "audits the daemon, its host files and every running container.",
-        epilog="Exit codes: 0 nothing at/above --fail-on, 1 findings at/above --fail-on, "
-               "2 docker unavailable or bad usage, 3 unexpected error.")
-    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
-    parser.add_argument("--json", action="store_true", help="emit machine-readable JSON instead of the text report")
-    parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
-                        help="lowest severity that makes the exit code 1 (default: high)")
-    parser.add_argument("--include", metavar="IDS", help="only these CIS ids/sections, comma-separated (e.g. 2,5.5)")
-    parser.add_argument("--exclude", metavar="IDS", help="skip these CIS ids/sections, comma-separated (e.g. 5.27,2.13)")
-    parser.add_argument("--all", action="store_true", help="also audit stopped containers")
-    parser.add_argument("--dockerfile", action="append", metavar="PATH",
-                        help="static scan of a Dockerfile, or every Dockerfile under a directory (repeatable; "
-                             "no docker daemon needed)")
-    parser.add_argument("--compose", action="append", metavar="PATH",
-                        help="static scan of a Compose file, or every compose*.y(a)ml under a directory "
-                             "(repeatable; no docker daemon needed)")
-    parser.add_argument("--live", action="store_true",
-                        help="with --dockerfile/--compose: also audit the live daemon and containers")
-    parser.add_argument("--daemon-json", metavar="PATH", help="daemon.json to read (default /etc/docker/daemon.json)")
-    parser.add_argument("-q", "--quiet", action="store_true",
-                        help="print nothing on stdout; the exit code (and errors on stderr) are the result")
-    parser.add_argument("--host-root", default="/", metavar="DIR", help=argparse.SUPPRESS)
+    parser = build_parser()
     args = parser.parse_args(argv)
     try:
         res = run(args)
-    except (DockerUnavailableError, StaticScanError) as exc:
-        print(f"docker-baseline-auditor: ERROR -- {exc}", file=sys.stderr)
+    except DockerUnavailableError as exc:
+        errant_error(parser.prog, str(exc), "start Docker or fix DOCKER_HOST; --dockerfile/--compose need no daemon")
+        errant_legacy_exit(2, "unreachable target")
+        return 2
+    except StaticScanError as exc:
+        errant_error(parser.prog, str(exc), "fix the file, or check the path given to --dockerfile/--compose")
         return 2
 
     every = res["daemon"] + [f for c in res["containers"] + res["files"] for f in c["findings"]]
     counts = {s: sum(1 for f in every if f["severity"] == s) for s in SEVERITIES}
-    gate = None if args.fail_on == "never" else RANK[args.fail_on.upper()]
-    failing = gate is not None and any(RANK[f["severity"]] <= gate for f in every)
+    fail_on = errant_fail_on(args.fail_on)
+    failing = any(errant_severity_reaches(f["severity"], fail_on) for f in every)
     res["summary"] = dict(counts, containers=len(res["containers"]), files=len(res["files"]), fail_on=args.fail_on, failed=failing)
 
     code = 1 if failing else 0

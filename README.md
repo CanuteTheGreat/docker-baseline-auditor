@@ -40,13 +40,13 @@ shows), not a live process listing.
 
 ```sh
 pipx install git+https://git.canutethegreat.com/CanuteTheGreat/docker-baseline-auditor.git        # latest release branch; puts `docker-baseline-auditor` on PATH
-pipx install git+https://git.canutethegreat.com/CanuteTheGreat/docker-baseline-auditor.git@v1.4.0  # a pinned release
+pipx install git+https://git.canutethegreat.com/CanuteTheGreat/docker-baseline-auditor.git@v1.5.0  # a pinned release
 brew install canutethegreat/errant-tools/docker-baseline-auditor   # after: brew tap canutethegreat/errant-tools https://git.canutethegreat.com/CanuteTheGreat/homebrew-errant-tools
 scoop install errant-tools/docker-baseline-auditor                 # after: scoop bucket add errant-tools https://git.canutethegreat.com/CanuteTheGreat/scoop-errant-tools
 ```
 
 Or download the single file (stdlib-only Python 3.8+) and run it directly:
-`curl -fsSLO https://errant.solutions/downloads/docker_baseline_auditor.py && python3 docker_baseline_auditor.py --help`.
+`curl -fsSLO https://errant.solutions/downloads/docker-baseline-auditor.py && python3 docker-baseline-auditor.py --help`.
 Every [release](https://git.canutethegreat.com/CanuteTheGreat/docker-baseline-auditor/releases) has a changelog, the wheel, the sdist and a `SHA256SUMS` file.
 The checksums are signed (`SHA256SUMS.asc`). Verify: `gpg --verify SHA256SUMS.asc SHA256SUMS` (key: https://errant.solutions/signing-key.asc, fingerprint `5439 3549 39B9 C055 2A68  E9BB E323 A6A3 AC0A 6506`, also in `keys/release-signing.asc`).
 Not on PyPI yet, so plain `pipx install docker-baseline-auditor` doesn't work until it's published there.
@@ -54,11 +54,11 @@ Not on PyPI yet, so plain `pipx install docker-baseline-auditor` doesn't work un
 ## Usage
 
 ```
-docker-baseline-auditor                       # text report
-docker-baseline-auditor --json                # machine-readable, for CI
-docker-baseline-auditor --fail-on medium      # CI gate: exit 1 on MEDIUM or worse
-docker-baseline-auditor --exclude 5.27,2.13   # skip checks/sections by CIS id
-docker-baseline-auditor --include 5 --all     # only container checks, including stopped containers
+docker-baseline-auditor --live                # text report of the live daemon, host files and containers
+docker-baseline-auditor --live --json         # machine-readable, for CI
+docker-baseline-auditor --live --fail-on medium   # CI gate: exit 1 on MEDIUM or worse
+docker-baseline-auditor --live --exclude 5.27,2.13   # skip checks/sections by CIS id
+docker-baseline-auditor --live --include 5 --all     # only container checks, including stopped containers
 docker-baseline-auditor --version
 ```
 
@@ -67,14 +67,24 @@ Read-only: `docker info`, `docker network inspect bridge`, `docker ps` and
 anything. No network calls, no data leaves the host. With a remote
 `DOCKER_HOST` the host-file checks (3.x) are skipped and the report says so.
 
+Since 1.5.0 a run with no arguments prints the help on stderr and exits 2; the live audit that used to be the
+no-argument run is `--live` (any non-empty argument list works as before, so `--json` or `--fail-on medium` alone still audit
+the live daemon). A mistyped option says `did you mean ...?` and options cannot be abbreviated. Every error is one stderr line,
+`docker-baseline-auditor: error: <what happened> (<what to do>)`. The tool runs the local `docker` CLI and opens no connection
+of its own, so it has no timeout option.
+
+`--fail-on` is `high` (the default), `medium`, `low` or `never`: exit 1 when a finding is at that severity or worse, `never`
+always exits 0 for findings; INFO findings (Docker Content Trust, 4.5) never fail. There are no older value names to map: the
+values are the same as before 1.5.0.
+
 Exit codes (the shared Errant Solutions CLI contract, see [docs/CLI-CONTRACT.md](docs/CLI-CONTRACT.md)):
 
 | Code | Meaning |
 |---|---|
 | 0 | no finding at or above `--fail-on` (default `high`) |
 | 1 | at least one finding at or above `--fail-on` |
-| 2 | bad usage or input error (e.g. a `--dockerfile` path that doesn't exist); also (legacy, kept so existing scripts keep working) the `docker` CLI is missing or the daemon can't be reached |
-| 3 | unexpected runtime error (message on stderr) |
+| 2 | bad usage or input error (e.g. a `--dockerfile` path that doesn't exist); also (legacy, kept so existing scripts keep working) the `docker` CLI is missing or the daemon can't be reached, which prints one extra stderr line `exit 2 (legacy: unreachable target)`. Legacy codes are removed in the next major version, not before 2027-07-01 |
+| 3 | unexpected runtime error (one `error:` line on stderr, never a traceback) |
 
 `--json` prints `{"schema_version", "tool", "version", "exit_code", "engine", "daemon": [findings], "containers": [{"name", "image", "findings"}], "files", "summary"}`
 where each finding is `{"id": "5.5", "severity": "HIGH", "message": "..."}`; `schema_version` is currently 1 and its JSON Schema is

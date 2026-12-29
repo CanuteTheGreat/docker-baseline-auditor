@@ -400,7 +400,7 @@ class TestCli(unittest.TestCase):
                             or ["--compose", os.path.join(self.dir, "notes.yml")], "no `services:` mapping")):
             p = run_tool(*argv)
             self.assertEqual(p.returncode, 2, argv)
-            self.assertIn("docker-baseline-auditor: ERROR -- ", p.stderr)
+            self.assertIn("docker-baseline-auditor: error: ", p.stderr)
             self.assertIn(want, p.stderr)
         p = run_tool("--compose", env_path, "--json")
         self.assertEqual(p.returncode, 2)

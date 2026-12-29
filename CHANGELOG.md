@@ -2,6 +2,23 @@
 
 All notable changes. Versions are git tags; each tag has a Forgejo release with checksums.
 
+## 1.5.0 - 2026-12-29
+
+Errant command-line standard (docs/CLI-STANDARD.md).
+
+- **Changed: no arguments prints the help and exits 2.** A bare `docker-baseline-auditor` used to run the live audit. Use
+  `docker-baseline-auditor --live` for that; any non-empty argument list (`--json`, `--fail-on medium`, `--all` ...) works as before.
+  `--live` alone also audits the live daemon (as before); its help text now says so.
+- `--help` is rewritten: one-line summary, option groups (Target, Checks, Output, Failing), examples, one exit-code table,
+  at most 80 columns wide.
+- Every error is one line `docker-baseline-auditor: error: <what> (<what to do>)` on stderr (before: `ERROR --`, bare
+  `<module>: error: Type: message`). Exit codes are unchanged: 2 for usage and input errors, 3 for unexpected errors.
+- A missing `docker` CLI or an unreachable daemon still exits 2 (legacy) and now prints the extra stderr line
+  `exit 2 (legacy: unreachable target)`. Legacy codes are removed in the next major version, not before 2027-07-01.
+- A mistyped option or value says `did you mean ...?`; options can no longer be abbreviated (`--docker` is an error, not a guess).
+- `--fail-on` is unchanged (`high` default, `medium`, `low`, `never`); the mapping is documented in `--help` and the README.
+- The download name is the command name: `docker-baseline-auditor.py`.
+
 ## 1.4.0 - 2026-11-23
 
 - Shared CLI contract across the Errant Solutions tools ([docs/CLI-CONTRACT.md](docs/CLI-CONTRACT.md)): exit 0 clean, 1 findings, 2 usage/input error, 3 unexpected runtime error (an uncaught exception used to be a traceback with exit 1). Exit codes this tool already documented for other cases are kept and marked legacy in the README.

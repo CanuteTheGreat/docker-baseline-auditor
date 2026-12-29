@@ -509,7 +509,7 @@ def sample(live=True, files=True):
 
 class TestMainOutput(unittest.TestCase):
     def test_live_text_header_and_sections(self):
-        rc, out = run_main([], sample())
+        rc, out = run_main(["--live"], sample())
         self.assertEqual(rc, 0)
         self.assertEqual(out, "docker-baseline-auditor %s: engine 27.1, 1 running containers checked, "
                               "1 Dockerfiles/compose services checked, 2 findings (0 HIGH, 1 MEDIUM, 1 LOW, 0 INFO)\n\n"
@@ -525,7 +525,7 @@ class TestMainOutput(unittest.TestCase):
     def test_remote_note_and_unknown_engine(self):
         r = sample(files=False)
         r["local_checks"], r["engine"] = False, None
-        rc, out = run_main([], r)
+        rc, out = run_main(["--live"], r)
         self.assertIn("engine ?, 1 running containers checked", out)
         self.assertIn("\n(remote DOCKER_HOST: host file checks 3.x skipped)\n\n", out)
 
@@ -558,18 +558,19 @@ class TestMainOutput(unittest.TestCase):
 
     def test_help_text(self):
         out = io.StringIO()
-        with mock.patch.dict(os.environ, {"COLUMNS": "80"}), contextlib.redirect_stdout(out):
+        with mock.patch.dict(os.environ, {"COLUMNS": "200"}), contextlib.redirect_stdout(out):
             with self.assertRaises(SystemExit):
                 dba.main(["--help"])
-        text = re.sub(r"\s+", " ", out.getvalue()).strip()
-        text = text.replace("optional arguments:", "options:")
-        self.assertIn("usage: docker-baseline-auditor [-h] [--version] [--json] [--fail-on {high,medium,low,never}] "
-                      "[--include IDS] [--exclude IDS] [--all] [--dockerfile PATH] [--compose PATH] [--live] "
-                      "[--daemon-json PATH]", text)
-        self.assertIn("Read-only Docker security baseline checker (CIS Docker Benchmark v1.6.0 ids): "
-                      "audits the daemon, its host files and every running container.", text)
+        raw = out.getvalue()
+        self.assertLessEqual(max(len(ln) for ln in raw.splitlines()), 80)
+        text = re.sub(r"\s+", " ", raw).strip().replace("optional arguments:", "options:")
+        self.assertIn("usage: docker-baseline-auditor [-h] [--version] [--live] [--all] [--dockerfile PATH] "
+                      "[--compose PATH] [--daemon-json PATH] [--include IDS] [--exclude IDS] [--json] [-q] "
+                      "[--fail-on {high,medium,low,never}]", text)
+        self.assertIn("Audit a Docker host and its containers against the CIS Benchmark.", text)
         for frag in ("--json emit machine-readable JSON instead of the text report",
-                     "--fail-on {high,medium,low,never} lowest severity that makes the exit code 1 (default: high)",
+                     "--fail-on {high,medium,low,never} exit 1 when a finding is at or above this severity; "
+                     "never = always exit 0 for findings (default high).",
                      "--include IDS only these CIS ids/sections, comma-separated (e.g. 2,5.5)",
                      "--exclude IDS skip these CIS ids/sections, comma-separated (e.g. 5.27,2.13)",
                      "--all also audit stopped containers",
@@ -577,10 +578,11 @@ class TestMainOutput(unittest.TestCase):
                      "(repeatable; no docker daemon needed)",
                      "--compose PATH static scan of a Compose file, or every compose*.y(a)ml under a directory "
                      "(repeatable; no docker daemon needed)",
-                     "--live with --dockerfile/--compose: also audit the live daemon and containers",
+                     "--live audit the live daemon, its host files and its running containers; alone, or with "
+                     "--dockerfile/--compose to add them",
                      "--daemon-json PATH daemon.json to read (default /etc/docker/daemon.json)",
-                     "Exit codes: 0 nothing at/above --fail-on, 1 findings at/above --fail-on, "
-                     "2 docker unavailable or bad usage, 3 unexpected error.",
+                     "$ docker-baseline-auditor --live",
+                     "Exit codes: 0 no finding at or above --fail-on",
                      "-q, --quiet print nothing on stdout; the exit code (and errors on stderr) are the result"):
             self.assertIn(frag, text)
 

@@ -57,7 +57,7 @@ class TestExitCodes(Files):
             rc, out, err = cli(*a)
             self.assertEqual(rc, 2, a)
             self.assertEqual(out, "", a)
-            self.assertIn("usage:", err)
+            self.assertIn("docker-baseline-auditor: error: ", err)
 
     def test_missing_dockerfile_is_2(self):
         rc, out, err = cli("--dockerfile", os.path.join(self.tmp, "nope"))
@@ -65,15 +65,16 @@ class TestExitCodes(Files):
         self.assertIn("not found", err)
 
     def test_docker_unavailable_keeps_documented_legacy_code_2(self):
-        rc, out, err = cli(env={"PATH": self.tmp})  # no docker binary on PATH
+        rc, out, err = cli("--live", env={"PATH": self.tmp})  # no docker binary on PATH
         self.assertEqual((rc, out), (2, ""))
-        self.assertIn("ERROR", err)
+        self.assertIn("docker-baseline-auditor: error: ", err)
+        self.assertIn("exit 2 (legacy: unreachable target)", err)
 
     def test_unexpected_error_is_3_on_stderr_not_a_traceback_exit_1(self):
         buf = io.StringIO()
         with mock.patch.object(tool, "_main", side_effect=RuntimeError("boom")), redirect_stderr(buf):
             self.assertEqual(tool.main(["--dockerfile", self.good]), 3)
-        self.assertIn("RuntimeError: boom", buf.getvalue())
+        self.assertIn("error: unexpected RuntimeError: boom", buf.getvalue())
 
 
 class TestJson(Files):
@@ -103,7 +104,7 @@ class TestJson(Files):
         self.assertIn("not found", err)
         rc, out, err = cli("--json", env={"PATH": self.tmp})  # no docker binary: never a JSON error document
         self.assertEqual((rc, out), (2, ""))
-        self.assertIn("ERROR", err)
+        self.assertIn("docker-baseline-auditor: error: ", err)
 
     def test_schema_rejects_a_document_without_the_contract_keys(self):
         self.assertNotEqual(cs.validate({"daemon": []}, SCHEMA), [])

@@ -121,7 +121,7 @@
   },
   {
    "id": "json",
-   "text": "docker-baseline-auditor --json",
+   "text": "docker-baseline-auditor --live --json",
    "also": [
     "`--json` prints"
    ],
@@ -136,9 +136,9 @@
   },
   {
    "id": "include-exclude-all",
-   "text": "docker-baseline-auditor --exclude 5.27,2.13",
+   "text": "docker-baseline-auditor --live --exclude 5.27,2.13",
    "also": [
-    "docker-baseline-auditor --include 5 --all"
+    "docker-baseline-auditor --live --include 5 --all"
    ],
    "tests": [
     "tests/test_docker_baseline_auditor.py::TestCli::test_json_and_text_reports_and_exit_codes"
@@ -241,7 +241,7 @@
   },
   {
    "id": "install-download",
-   "text": "https://errant.solutions/downloads/docker_baseline_auditor.py",
+   "text": "https://errant.solutions/downloads/docker-baseline-auditor.py",
    "tests": [
     "ci/install-channels.sh#https://errant.solutions/downloads/$FILE"
    ]
