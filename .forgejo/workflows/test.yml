@@ -48,3 +48,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: pip-audit (capped container)
         run: sh ci/pip-audit.sh 3.13
+
+  conformance:
+    # The Errant CLI standard (errant-solutions-web docs/CLI-STANDARD.md): ci/conformance.py runs this repo's tool against
+    # ci/tools.json with local fixtures only. Red when the tool, the table or a page changes alone.
+    runs-on: colo-light-x86_64
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: CLI standard (ci/conformance.py, capped container)
+        run: sh ci/conformance.sh 3.13

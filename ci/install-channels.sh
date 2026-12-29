@@ -25,7 +25,7 @@ DEPS=$(cat ci/download-deps 2>/dev/null || true)
 docker exec -e REPO="$REPO" -e CMD="$CMD" -e VPATH="$VPATH" -e DEPS="$DEPS" "$NAME" sh -ec '
   FORGEJO=https://git.canutethegreat.com
   API=$FORGEJO/api/v1/repos/CanuteTheGreat/$REPO
-  fetch() { for i in 1 2 3 4 5; do curl -fsSL --retry 3 "$@" && return 0; sleep 5; done; return 1; }
+  fetch() { for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsSL --retry 3 "$@" && return 0; sleep $((i * 6)); done; return 1; }
   MAIN=$(fetch "$API" | python -c "import json,sys; print(json.load(sys.stdin)[\"default_branch\"])")
   WANT=$(fetch "$FORGEJO/CanuteTheGreat/$REPO/raw/branch/$MAIN/$VPATH" | sed -n "s/^__version__ = \"\(.*\)\"/\1/p")
   TAG=$(fetch "$API/releases/latest" | python -c "import json,sys; print(json.load(sys.stdin)[\"tag_name\"])")

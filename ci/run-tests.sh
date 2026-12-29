@@ -17,8 +17,13 @@ REPO="$(basename "$(pwd)")"
 NAME="ci-${REPO}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}-py${PY}-$$"
 cleanup() { docker rm -f -v "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
+# /tmp is a size-capped tmpfs (CI_TMP_SIZE, default 384m): the suite's temp files (certs, dhparams, fixtures,
+# the pip venv) never touch the runner host's disk, so a full host cannot fail the tests with ENOSPC
+# (nightly run 77, python-matrix 3.12: 14 x "[Errno 28] No space left on device: /tmp/tmp...").
+# It is freed with the container; its pages count against --memory.
 # shellcheck disable=SC2086
-docker run -d --name "$NAME" --memory 1g --cpus 2 --pids-limit 512 \
+docker run -d --name "$NAME" --memory 2g --cpus 2 --cpu-shares 64 --pids-limit 512 \
+  --tmpfs "/tmp:rw,exec,mode=1777,size=${CI_TMP_SIZE:-384m}" -e PIP_NO_CACHE_DIR=1 \
   ${EXTRA_DOCKER_ARGS:-} "$IMAGE" sleep 1800 >/dev/null
 docker cp . "$NAME:/src"
 docker exec -w /src "$NAME" sh -ec '
@@ -32,6 +37,7 @@ print("TEST SUMMARY: ran=%d failures=%d errors=%d skipped=%d" % (r.testsRun, len
 sys.exit(0 if r.wasSuccessful() and not r.skipped and r.testsRun > 0 else 1)
 EOF
   python ci/check_claims.py   # claims ledger: every README claim names a test (claims.json)
+  python ci/conformance.py --tool-dir .   # the Errant CLI standard (docs/CLI-STANDARD.md) against ci/tools.json
   if python -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)"; then
     CMD=$(sed -n "/^\[project.scripts\]/{n;s/ =.*//p;}" pyproject.toml)
     VPATH=$(sed -n "/^\[tool.hatch.version\]/{n;s/^path = \"\(.*\)\"/\1/p;}" pyproject.toml)

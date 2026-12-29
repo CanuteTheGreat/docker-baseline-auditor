@@ -1,0 +1,2926 @@
+{
+ "schema": 1,
+ "generated_by": "ci/gen_tools_table.py",
+ "tools": {
+  "aws-waste-finder": {
+   "command": "aws-waste-finder",
+   "file": "aws_waste_finder.py",
+   "download": "aws-waste-finder.py",
+   "version": "1.4.0",
+   "tag": "v1.4.0",
+   "summary": "Find common silent AWS cost drains (read-only, report only).",
+   "network": true,
+   "unreachable_exit": 2,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "low"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "--profile"
+     ],
+     "dest": "profile",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "NAME",
+     "required": false,
+     "group": "Target",
+     "help": "AWS named profile (default: default credentials chain)"
+    },
+    {
+     "flags": [
+      "--region"
+     ],
+     "dest": "region",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "REGION",
+     "required": false,
+     "group": "Target",
+     "help": "AWS region to scan (repeatable; default: from profile/env)"
+    },
+    {
+     "flags": [
+      "--all-regions"
+     ],
+     "dest": "all_regions",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "scan every region enabled for the account"
+    },
+    {
+     "flags": [
+      "--days"
+     ],
+     "dest": "days",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 90,
+     "metavar": "N",
+     "required": false,
+     "group": "Checks",
+     "help": "flag snapshots older than N days (default: 90)"
+    },
+    {
+     "flags": [
+      "--idle-days"
+     ],
+     "dest": "idle_days",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 7,
+     "metavar": "N",
+     "required": false,
+     "group": "Checks",
+     "help": "RDS with no connections for N days counts as idle (default: 7)"
+    },
+    {
+     "flags": [
+      "--prices"
+     ],
+     "dest": "prices",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Checks",
+     "help": "JSON file overriding the bundled us-east-1 prices"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of a human report"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "low",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default low). Severity by estimated monthly cost: high $50+, medium $10+, low the rest."
+    },
+    {
+     "flags": [
+      "--min-savings"
+     ],
+     "dest": "min_savings",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 0,
+     "metavar": "USD",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 only when the estimated monthly waste is at least USD (default: any finding)"
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 60.0,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on each AWS request after SECONDS (default 60)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "nothing at or above the failing level (or total below --min-savings)"
+    },
+    {
+     "code": 1,
+     "meaning": "waste found"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error; also (legacy, removed in the next major version) no region or credentials, AWS cannot be reached, every region failed"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/aws-waste-finder.git@v1.4.0",
+     "pipx install aws-waste-finder          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/aws-waste-finder"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/aws-waste-finder"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/aws-waste-finder.py",
+     "python3 aws-waste-finder.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `regions` (findings per region),\n`region_errors`, `estimated_monthly_usd`, `prices`.\n\n```\n$ aws-waste-finder --region us-west-2 --json\n{\"schema_version\": 1, \"tool\": \"aws-waste-finder\", \"version\": \"1.3.0\", \"exit_code\": 1, \"regions\": {...}, ...}\n$ aws-waste-finder --region us-west-2 --quiet; echo $?\n1\n```"
+   }
+  },
+  "cert-transparency-watcher": {
+   "command": "cert-transparency-watcher",
+   "file": "cert_transparency_watcher.py",
+   "download": "cert-transparency-watcher.py",
+   "version": "1.5.0",
+   "tag": "v1.5.0",
+   "summary": "Monitor Certificate Transparency logs for unexpected certificates.",
+   "network": true,
+   "unreachable_exit": 2,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "low"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "domain"
+     ],
+     "dest": "domain",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": null,
+     "required": true,
+     "group": "Target",
+     "help": "domain to watch, e.g. example.com (every name under it is included)"
+    },
+    {
+     "flags": [
+      "--days"
+     ],
+     "dest": "days",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 30,
+     "metavar": "N",
+     "required": false,
+     "group": "Target",
+     "help": "only show certs issued in the last N days (default 30)"
+    },
+    {
+     "flags": [
+      "--source"
+     ],
+     "dest": "source",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "auto",
+      "crtsh",
+      "certspotter"
+     ],
+     "default": "auto",
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "CT data source (default: crt.sh, falling back to Cert Spotter)"
+    },
+    {
+     "flags": [
+      "--state"
+     ],
+     "dest": "state",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Target",
+     "help": "remember seen certificates here; only certificates new since the last run are flagged"
+    },
+    {
+     "flags": [
+      "--allow-issuer"
+     ],
+     "dest": "allow_issuer",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": "[]",
+     "metavar": "SUBSTR",
+     "required": false,
+     "group": "Checks",
+     "help": "substring of an issuer CA name considered expected (repeatable), matched case-insensitively against the whole issuer, e.g. 'C=US, O=Google Trust Services, CN=WE1'. If omitted (and no --allow-issuer-preset), all issuers are reported without flagging. A Cloudflare-proxied domain gets certificates from several CAs, so 'Cloudflare' alone flags its Google Trust Services and Let's Encrypt ones: use --allow-issuer-preset cloudflare."
+    },
+    {
+     "flags": [
+      "--allow-issuer-preset"
+     ],
+     "dest": "allow_issuer_preset",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "cloudflare"
+     ],
+     "default": "[]",
+     "metavar": "NAME",
+     "required": false,
+     "group": "Checks",
+     "help": "allow every CA a provider issues your certificates from (repeatable). cloudflare: Cloudflare, Google Trust Services, Let's Encrypt, SSL Corporation, SSL.com (Cloudflare's Universal, Advanced and Total TLS certificates come from Let's Encrypt, Google Trust Services or SSL.com, and Cloudflare switches between them)."
+    },
+    {
+     "flags": [
+      "--allow-subdomain"
+     ],
+     "dest": "allow_subdomain",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": "[]",
+     "metavar": "LABEL",
+     "required": false,
+     "group": "Checks",
+     "help": "subdomain label considered expected, e.g. 'www' or 'mail' (repeatable). '@' means the bare domain, '*' a wildcard certificate for every subdomain ('*.dev' for *.dev.<domain>). If omitted, all subdomains are reported without flagging."
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--exec"
+     ],
+     "dest": "exec_cmd",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "CMD",
+     "required": false,
+     "group": "Output",
+     "help": "run CMD (shell) when something is flagged; the alert JSON is on stdin, CTW_DOMAIN/CTW_ALERTS in the environment"
+    },
+    {
+     "flags": [
+      "--webhook"
+     ],
+     "dest": "webhook",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "URL",
+     "required": false,
+     "group": "Output",
+     "help": "POST the alert JSON to URL when something is flagged"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "low",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a flagged certificate is at or above this severity; never = always exit 0 for findings (default low). Severity: unexpected issuer = high, unexpected subdomain = medium, new certificate (--fail-on-new) = low."
+    },
+    {
+     "flags": [
+      "--fail-on-new"
+     ],
+     "dest": "fail_on_new",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Failing",
+     "help": "with --state: treat every new certificate as flagged (severity low), even without allow lists"
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 20.0,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on a crt.sh request (and, when given, a Cert Spotter or webhook request: those default to 30) after SECONDS (default 20)"
+    },
+    {
+     "flags": [
+      "--crtsh-url"
+     ],
+     "dest": "crtsh_url",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": "https://crt.sh/?q={}&output=json",
+     "metavar": "TEMPLATE",
+     "required": false,
+     "group": "Network",
+     "help": "crt.sh-compatible JSON endpoint, '{}' is replaced by the query (default: %(default)s); for a mirror or a local test server"
+    },
+    {
+     "flags": [
+      "--certspotter-url"
+     ],
+     "dest": "certspotter_url",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": "https://api.certspotter.com/v1/issuances",
+     "metavar": "URL",
+     "required": false,
+     "group": "Network",
+     "help": "Cert Spotter issuances endpoint (default: %(default)s; CERTSPOTTER_API_TOKEN is sent if set)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "nothing flagged at or above --fail-on (default: nothing flagged)"
+    },
+    {
+     "code": 1,
+     "meaning": "a certificate is flagged at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error; also (legacy) no CT source could be queried or parsed, an alert hook failed or the --state file cannot be written"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/cert-transparency-watcher.git@v1.5.0",
+     "pipx install cert-transparency-watcher          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/cert-transparency-watcher"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/cert-transparency-watcher"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/cert-transparency-watcher.py",
+     "python3 cert-transparency-watcher.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `domain`, `source`, `days`, `flagged`,\n`new` (a count with `--state`, otherwise `null`), `certs`.\n\n```\n$ cert-transparency-watcher example.com --allow-issuer \"Let's Encrypt\" --json\n{\"schema_version\": 1, \"tool\": \"cert-transparency-watcher\", \"version\": \"1.4.0\", \"exit_code\": 0, ...}\n$ cert-transparency-watcher example.com --allow-issuer \"Let's Encrypt\" --quiet; echo $?\n1\n```"
+   }
+  },
+  "cron-sanity-checker": {
+   "command": "cron-sanity-checker",
+   "file": "cron_sanity_checker.py",
+   "download": "cron-sanity-checker.py",
+   "version": "1.4.0",
+   "tag": "v1.4.0",
+   "summary": "Check cron schedule expressions for common mistakes.",
+   "network": false,
+   "unreachable_exit": null,
+   "legacy_flags": [],
+   "no_fail_on": "the result is not a severity: any error exits 1, warnings alone exit 0",
+   "fail_on": null,
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "expression"
+     ],
+     "dest": "expression",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "a single cron expression, quoted, e.g. '*/5 * * * *' (the command part is optional: 'noop' is appended if you pass only 5 fields)"
+    },
+    {
+     "flags": [
+      "--file"
+     ],
+     "dest": "file",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Target",
+     "help": "check a crontab-style file (one job per line; CRON_TZ=/TZ= lines set the time zone for the lines after them)"
+    },
+    {
+     "flags": [
+      "--oncalendar"
+     ],
+     "dest": "oncalendar",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "SPEC",
+     "required": false,
+     "group": "Target",
+     "help": "check a systemd timer OnCalendar= expression instead (e.g. 'Mon..Fri *-*-* 02:30')"
+    },
+    {
+     "flags": [
+      "--tz"
+     ],
+     "dest": "tz",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "ZONE",
+     "required": false,
+     "group": "Target",
+     "help": "IANA time zone the schedule runs in (e.g. America/New_York): enables DST gap and overlap warnings (default: CRON_TZ/TZ lines in --file, else $TZ)"
+    },
+    {
+     "flags": [
+      "--from"
+     ],
+     "dest": "start",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "'YYYY-MM-DD HH:MM'",
+     "required": false,
+     "group": "Target",
+     "help": "compute --show-next run times (and DST checks) from this local time instead of now"
+    },
+    {
+     "flags": [
+      "--show-next"
+     ],
+     "dest": "show_next",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 0,
+     "metavar": "N",
+     "required": false,
+     "group": "Output",
+     "help": "show the next N run times of each valid job (searches up to 30 years ahead)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no errors (warnings are possible)"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one error (or no job lines at all)"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error (bad arguments, a file that cannot be read)"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/cron-sanity-checker.git@v1.4.0",
+     "pipx install cron-sanity-checker          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/cron-sanity-checker"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/cron-sanity-checker"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/cron-sanity-checker.py",
+     "python3 cron-sanity-checker.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `source`, `jobs`, `errors`, `warnings`.\n\n```\n$ cron-sanity-checker --json \"30 2 * * *\"\n{\"schema_version\": 1, \"tool\": \"cron-sanity-checker\", \"version\": \"1.3.0\", \"exit_code\": 0, ...}\n$ cron-sanity-checker --quiet \"60 * * * *\"; echo $?\n1\n```"
+   }
+  },
+  "dns-hygiene-checker": {
+   "command": "dns-hygiene-checker",
+   "file": "dns_hygiene_checker.py",
+   "download": "dns-hygiene-checker.py",
+   "version": "2.1.0",
+   "tag": "v2.1.0",
+   "summary": "Find dangling DNS records and other DNS hygiene problems.",
+   "network": true,
+   "unreachable_exit": 2,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "domains"
+     ],
+     "dest": "domains",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "domain",
+     "required": true,
+     "group": "Target",
+     "help": "domain(s) to check, e.g. example.com"
+    },
+    {
+     "flags": [
+      "--subdomains"
+     ],
+     "dest": "subdomains",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "LIST",
+     "required": false,
+     "group": "Target",
+     "help": "comma-separated list of subdomains to check instead of the built-in common list"
+    },
+    {
+     "flags": [
+      "--ct"
+     ],
+     "dest": "ct",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "also check every subdomain found in Certificate Transparency logs (crt.sh, Cert Spotter)"
+    },
+    {
+     "flags": [
+      "--zone-file"
+     ],
+     "dest": "zone_file",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Target",
+     "help": "also check every name in this BIND-style zone file"
+    },
+    {
+     "flags": [
+      "--cloudflare"
+     ],
+     "dest": "cloudflare",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "also check every record in the domain's Cloudflare zone (CLOUDFLARE_API_TOKEN)"
+    },
+    {
+     "flags": [
+      "--only-discovered"
+     ],
+     "dest": "only_discovered",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "skip the built-in/--subdomains list; check only discovered names"
+    },
+    {
+     "flags": [
+      "--no-apex-checks"
+     ],
+     "dest": "no_apex_checks",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "skip the MX/SRV/CAA/DNSSEC checks"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding (FAIL = high, WARN = medium, INFO = low) is at or above this severity; never = always exit 0 for findings (default high)."
+    },
+    {
+     "flags": [
+      "--doh-url"
+     ],
+     "dest": "doh_url",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": "https://cloudflare-dns.com/dns-query",
+     "metavar": "URL",
+     "required": false,
+     "group": "Network",
+     "help": "DNS-over-HTTPS JSON endpoint to query (default: %(default)s; e.g. https://dns.google/resolve)"
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 10.0,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on a DNS-over-HTTPS request after SECONDS (default 10)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on (default: no FAIL)"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error; also (legacy) the DoH resolver or a discovery source could not be queried, so the report is incomplete"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/dns-hygiene-checker.git@v2.1.0",
+     "pipx install dns-hygiene-checker          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/dns-hygiene-checker"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/dns-hygiene-checker"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/dns-hygiene-checker.py",
+     "python3 dns-hygiene-checker.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` keys: `schema_version`, `tool`, `version`, `exit_code`, `results` (domain -> list of\n`{name, level, message}`; level is OK, INFO, WARN, FAIL or ERROR).\n\n```\n$ dns-hygiene-checker example.com --subdomains www --json\n{\"schema_version\": 1, \"tool\": \"dns-hygiene-checker\", \"version\": \"2.0.0\", \"exit_code\": 0,\n \"results\": {\"example.com\": [{\"name\": \"www.example.com\", \"level\": \"OK\", \"message\": \"...\"}]}}\n```"
+   }
+  },
+  "docker-baseline-auditor": {
+   "command": "docker-baseline-auditor",
+   "file": "docker_baseline_auditor.py",
+   "download": "docker-baseline-auditor.py",
+   "version": "1.5.0",
+   "tag": "v1.5.0",
+   "summary": "Audit a Docker host and its containers against the CIS Benchmark.",
+   "network": false,
+   "unreachable_exit": 2,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "--live"
+     ],
+     "dest": "live",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "audit the live daemon, its host files and its running containers; alone, or with --dockerfile/--compose to add them"
+    },
+    {
+     "flags": [
+      "--all"
+     ],
+     "dest": "all",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "also audit stopped containers"
+    },
+    {
+     "flags": [
+      "--dockerfile"
+     ],
+     "dest": "dockerfile",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "PATH",
+     "required": false,
+     "group": "Target",
+     "help": "static scan of a Dockerfile, or every Dockerfile under a directory (repeatable; no docker daemon needed)"
+    },
+    {
+     "flags": [
+      "--compose"
+     ],
+     "dest": "compose",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "PATH",
+     "required": false,
+     "group": "Target",
+     "help": "static scan of a Compose file, or every compose*.y(a)ml under a directory (repeatable; no docker daemon needed)"
+    },
+    {
+     "flags": [
+      "--daemon-json"
+     ],
+     "dest": "daemon_json",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "PATH",
+     "required": false,
+     "group": "Target",
+     "help": "daemon.json to read (default /etc/docker/daemon.json)"
+    },
+    {
+     "flags": [
+      "--include"
+     ],
+     "dest": "include",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "IDS",
+     "required": false,
+     "group": "Checks",
+     "help": "only these CIS ids/sections, comma-separated (e.g. 2,5.5)"
+    },
+    {
+     "flags": [
+      "--exclude"
+     ],
+     "dest": "exclude",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "IDS",
+     "required": false,
+     "group": "Checks",
+     "help": "skip these CIS ids/sections, comma-separated (e.g. 5.27,2.13)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "emit machine-readable JSON instead of the text report"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default high)."
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error (a path that does not exist, a Compose file that cannot be parsed); also, legacy code kept for existing scripts, the docker CLI is missing or the daemon cannot be reached"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/docker-baseline-auditor.git@v1.5.0",
+     "pipx install docker-baseline-auditor          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/docker-baseline-auditor"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/docker-baseline-auditor"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/docker-baseline-auditor.py",
+     "python3 docker-baseline-auditor.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `engine`, `live`, `daemon`, `containers`,\n`files`, `summary`. An error no longer prints a JSON document: the message goes to stderr and stdout stays empty.\n\n```\n$ docker-baseline-auditor --dockerfile Dockerfile --json\n{\"schema_version\": 1, \"tool\": \"docker-baseline-auditor\", \"version\": \"1.4.0\", \"exit_code\": 0, ...}\n$ docker-baseline-auditor --dockerfile Dockerfile --fail-on low --quiet; echo $?\n1\n```"
+   }
+  },
+  "http-header-auditor": {
+   "command": "http-header-auditor",
+   "file": "http_header_auditor.py",
+   "download": "http-header-auditor.py",
+   "version": "2.1.0",
+   "tag": "v2.1.0",
+   "summary": "Audit the security headers of live web sites and grade them A+ to F.",
+   "network": true,
+   "unreachable_exit": 2,
+   "legacy_flags": [
+    "--fail-on-any-missing",
+    "--fail-on-missing-hsts"
+   ],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {
+     "missing": "high",
+     "weak": "medium"
+    },
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "urls"
+     ],
+     "dest": "urls",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "URL",
+     "required": true,
+     "group": "Target",
+     "help": "one or more URLs to audit (https:// or http://)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never",
+      "missing",
+      "weak"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a check is at or above this severity; never = always exit 0 for findings (default high). Also accepted: missing (= high), weak (= medium)."
+    },
+    {
+     "flags": [
+      "--fail-on-grade"
+     ],
+     "dest": "fail_on_grade",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "A+",
+      "A",
+      "A-",
+      "B+",
+      "B",
+      "B-",
+      "C+",
+      "C",
+      "C-",
+      "D+",
+      "D",
+      "D-",
+      "F"
+     ],
+     "default": null,
+     "metavar": "GRADE",
+     "required": false,
+     "group": "Failing",
+     "help": "also exit 1 when a URL's grade is worse than GRADE (e.g. B)"
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 10.0,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on each request after SECONDS (default 10)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on and the grade meets --fail-on-grade"
+    },
+    {
+     "code": 1,
+     "meaning": "a finding at or above --fail-on, or a grade below --fail-on-grade"
+    },
+    {
+     "code": 2,
+     "meaning": "usage error; also (legacy, removed in the next major version, not before 2027-07-01) a target could not be fetched and nothing else failed"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/http-header-auditor.git@v2.1.0",
+     "pipx install http-header-auditor          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/http-header-auditor"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/http-header-auditor"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/http-header-auditor.py",
+     "python3 http-header-auditor.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `results` (one object per URL, the\nlist that `--json` printed on its own before 2.0.0). A URL that could not be fetched has an `error` string.\n\n```\n$ http-header-auditor https://example.com --json\n{\"schema_version\": 1, \"tool\": \"http-header-auditor\", \"version\": \"2.0.0\", \"exit_code\": 1, \"results\": [...]}\n$ http-header-auditor https://example.com --quiet; echo $?\n1\n```"
+   }
+  },
+  "json-schema-diff": {
+   "command": "json-schema-diff",
+   "file": "schema_diff.py",
+   "download": "json-schema-diff.py",
+   "version": "1.5.0",
+   "tag": "v1.5.0",
+   "summary": "Compare two JSON Schema or OpenAPI files and report breaking changes.",
+   "network": false,
+   "unreachable_exit": null,
+   "legacy_flags": [
+    "--fail-on-breaking"
+   ],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {
+     "breaking": "high",
+     "compatible": "medium"
+    },
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "old_schema"
+     ],
+     "dest": "old_schema",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": null,
+     "required": true,
+     "group": "Target",
+     "help": "path to the previous/baseline JSON Schema or OpenAPI (JSON) file"
+    },
+    {
+     "flags": [
+      "new_schema"
+     ],
+     "dest": "new_schema",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": null,
+     "required": true,
+     "group": "Target",
+     "help": "path to the new/candidate JSON Schema or OpenAPI (JSON) file"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "--markdown"
+     ],
+     "dest": "markdown",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print a Markdown changelog section"
+    },
+    {
+     "flags": [
+      "--quiet-info"
+     ],
+     "dest": "quiet_info",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "leave informational findings out of the text output"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never",
+      "breaking",
+      "compatible"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a change is at or above this severity; never = always exit 0 for findings (default high). Also accepted: breaking (= high), compatible (= medium)."
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "nothing at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on (BREAKING by default)"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error (bad arguments, a file that is missing, unreadable or not valid JSON, an OpenAPI spec compared with a plain schema)"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": false,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/json-schema-diff.git@v1.5.0"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/json-schema-diff"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/json-schema-diff"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/json-schema-diff.py",
+     "python3 json-schema-diff.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "The tool is offline, so there is no network error case. `--json` top-level keys: `schema_version`, `tool`, `version`,\n`exit_code`, `mode`, `breaking`, `compatible`, `info`, `summary`.\n\n```\n$ json-schema-diff old.json new.json --json\n{\"schema_version\": 1, \"tool\": \"json-schema-diff\", \"version\": \"1.4.0\", \"exit_code\": 1, \"mode\": \"schema\", ...}\n$ json-schema-diff old.json new.json --quiet; echo $?\n1\n```"
+   }
+  },
+  "mail-security-auditor": {
+   "command": "mail-security-auditor",
+   "file": "mail_audit.py",
+   "download": "mail-security-auditor.py",
+   "version": "2.1.0",
+   "tag": "v2.1.0",
+   "summary": "Audit domains for SPF, DKIM, DMARC, MTA-STS and other email security.",
+   "network": true,
+   "unreachable_exit": 3,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "medium"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "domains"
+     ],
+     "dest": "domains",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "DOMAIN",
+     "required": true,
+     "group": "Target",
+     "help": "one or more domains to audit"
+    },
+    {
+     "flags": [
+      "--selectors"
+     ],
+     "dest": "selectors",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "SEL",
+     "required": false,
+     "group": "Checks",
+     "help": "comma-separated extra DKIM selectors to try"
+    },
+    {
+     "flags": [
+      "--smtp"
+     ],
+     "dest": "smtp",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Checks",
+     "help": "also connect to each MX on port 25 and check STARTTLS and the certificate (needs outbound port 25)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--html"
+     ],
+     "dest": "html",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Output",
+     "help": "write an HTML report to FILE"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "medium",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default medium)."
+    },
+    {
+     "flags": [
+      "--resolver"
+     ],
+     "dest": "resolver",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "IP[:PORT]",
+     "required": false,
+     "group": "Network",
+     "help": "DNS resolver to query instead of 1.1.1.1, 8.8.8.8 and 9.9.9.9 (repeatable, e.g. your internal resolver or 127.0.0.1:5353)"
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 4.0,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on each DNS query after SECONDS (default 4); MTA-STS and BIMI fetches get twice, SMTP connections three times as long"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage error"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error, or no DNS resolver could be reached at all"
+    }
+   ],
+   "install": {
+    "pypi": true,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/mail-security-auditor.git@v2.1.0",
+     "pipx install mail-security-auditor          # also published on PyPI"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/mail-security-auditor"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/mail-security-auditor"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/mail-security-auditor.py",
+     "python3 mail-security-auditor.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `results` (one object per\ndomain: `domain`, `timestamp`, `mx`, `spf`, `dmarc`, `dkim`, `findings`, `counts`, ...). Before 2.0.0\nthe top level was the list that is now `results`.\n\n```\n$ mail-security-auditor --json example.com\n{\"schema_version\": 1, \"tool\": \"mail-security-auditor\", \"version\": \"2.0.0\", \"exit_code\": 0, \"results\": [...]}\n$ mail-security-auditor --quiet --fail-on low example.com; echo $?\n1\n```"
+   }
+  },
+  "nginx-config-auditor": {
+   "command": "nginx-config-auditor",
+   "file": "nginx_config_auditor.py",
+   "download": "nginx-config-auditor.py",
+   "version": "2.1.0",
+   "tag": "v2.1.0",
+   "summary": "Audit nginx configuration for insecure settings, on the merged include tree.",
+   "network": false,
+   "unreachable_exit": null,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "path"
+     ],
+     "dest": "path",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "config file or directory to scan"
+    },
+    {
+     "flags": [
+      "--docker"
+     ],
+     "dest": "docker",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "CONTAINER",
+     "required": false,
+     "group": "Target",
+     "help": "audit the config of this running container (nginx -T, or docker cp of /etc/nginx)"
+    },
+    {
+     "flags": [
+      "--local"
+     ],
+     "dest": "local",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "run `nginx -T` on this host and audit the merged config"
+    },
+    {
+     "flags": [
+      "--dump"
+     ],
+     "dest": "dump",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Target",
+     "help": "audit saved `nginx -T` output ('-' for stdin)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "output findings as JSON instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout (exit code only)"
+    },
+    {
+     "flags": [
+      "--min-severity"
+     ],
+     "dest": "min_severity",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "HIGH",
+      "MEDIUM",
+      "LOW",
+      "INFO"
+     ],
+     "default": "INFO",
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "only show findings at or above this severity, in any case (default INFO)"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default high)."
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error: nothing to scan, parse error, or `nginx -T` or docker failed (legacy code, kept for existing scripts)"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": false,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/nginx-config-auditor.git@v2.1.0"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/nginx-config-auditor"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/nginx-config-auditor"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/nginx-config-auditor.py",
+     "python3 nginx-config-auditor.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "Top-level JSON keys: `schema_version`, `tool`, `version`, `exit_code`, `results` (list of findings with\n`file`, `line`, `severity`, `rule`, `message`).\n\n```\n$ nginx-config-auditor /etc/nginx/ --json --fail-on never\n{\"schema_version\": 1, \"tool\": \"nginx-config-auditor\", \"version\": \"2.0.0\", \"exit_code\": 0, \"results\": [...]}\n```"
+   }
+  },
+  "security-txt-auditor": {
+   "command": "security-txt-auditor",
+   "file": "security_txt_auditor.py",
+   "download": "security-txt-auditor.py",
+   "version": "1.4.0",
+   "tag": "v1.4.0",
+   "summary": "Audit a domain's robots.txt and security.txt for mistakes.",
+   "network": true,
+   "unreachable_exit": 2,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {
+     "warn": "medium",
+     "info": "low"
+    },
+    "default": "medium"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "domains"
+     ],
+     "dest": "domains",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "domain",
+     "required": true,
+     "group": "Target",
+     "help": "domain or URL to audit (scheme and trailing slash are stripped)"
+    },
+    {
+     "flags": [
+      "--no-url-checks"
+     ],
+     "dest": "no_url_checks",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "don't fetch the Policy/Encryption/Acknowledgments/Hiring/Canonical URLs"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never",
+      "info",
+      "warn"
+     ],
+     "default": "medium",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default medium). Also accepted: info (= low), warn (= medium)."
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 10,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on each HTTPS request after SECONDS (default 10)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "nothing at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error; also (legacy) a target could not be reached"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": false,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/security-txt-auditor.git@v1.4.0"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/security-txt-auditor"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/security-txt-auditor"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/security-txt-auditor.py",
+     "python3 security-txt-auditor.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `fail_on`, `results`\n(one `{domain, findings: [{category, level, message}]}` per domain).\n\n```\n$ security-txt-auditor --json example.com\n{\"schema_version\": 1, \"tool\": \"security-txt-auditor\", \"version\": \"1.3.0\", \"fail_on\": \"warn\", \"exit_code\": 0, \"results\": [...]}\n$ security-txt-auditor --quiet --fail-on info example.com; echo $?\n1\n```"
+   }
+  },
+  "sshd-hardening-auditor": {
+   "command": "sshd-hardening-auditor",
+   "file": "sshd_audit.py",
+   "download": "sshd-hardening-auditor.py",
+   "version": "2.1.0",
+   "tag": "v2.1.0",
+   "summary": "Audit an sshd_config or a live SSH server for weak settings.",
+   "network": true,
+   "unreachable_exit": 2,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "config"
+     ],
+     "dest": "config",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": "/etc/ssh/sshd_config",
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "path to sshd_config (default /etc/ssh/sshd_config when other options are given)"
+    },
+    {
+     "flags": [
+      "--live"
+     ],
+     "dest": "live",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "run `sshd -T` instead of reading a file (needs root)"
+    },
+    {
+     "flags": [
+      "--remote"
+     ],
+     "dest": "remote",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "HOST[:PORT]",
+     "required": false,
+     "group": "Target",
+     "help": "scan a running SSH server's offered algorithms over the network (no login)"
+    },
+    {
+     "flags": [
+      "--profile"
+     ],
+     "dest": "profile",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "l1",
+      "l2"
+     ],
+     "default": "l2",
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "CIS profile: l1 = Level 1 rules only (X11Forwarding, AllowTcpForwarding and GSSAPIAuthentication are Level 2), l2 = all rules (default)"
+    },
+    {
+     "flags": [
+      "--no-file-checks"
+     ],
+     "dest": "no_file_checks",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "skip sshd_config/host key permission and host key size checks"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--html"
+     ],
+     "dest": "html",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Output",
+     "help": "also write an HTML report to FILE"
+    },
+    {
+     "flags": [
+      "--fix"
+     ],
+     "dest": "fix",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Output",
+     "help": "write an sshd_config drop-in that sets every failing directive to the recommended value ('-' = stdout, stderr with --json); the config itself is never edited"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default high). Severity is HIGH, MEDIUM or LOW, shown in brackets in the report."
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 10,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on the --remote connection and each read after SECONDS (default 10)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error: bad arguments, a config that cannot be read, `sshd -T` failing, or a --remote server that cannot be reached (legacy code, removed in the next major version; a stderr line says so)"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": false,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/sshd-hardening-auditor.git@v2.1.0"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/sshd-hardening-auditor"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/sshd-hardening-auditor"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/sshd-hardening-auditor.py",
+     "python3 sshd-hardening-auditor.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top level: `schema_version`, `tool`, `version`, `exit_code`, `results` (the list of checks,\neach with `key`, `value`, `expected`, `severity`, `pass`, `rationale`). Schema:\n`schema/sshd-hardening-auditor.schema.json`. Version 2.0.0 changed the top level from a bare list to this\nobject; the old list is `results`.\n\nExample:\n\n    $ sshd-hardening-auditor --json --no-file-checks sshd_config\n    {\"schema_version\": 1, \"tool\": \"sshd-hardening-auditor\", \"version\": \"2.0.0\", \"exit_code\": 1, \"results\": [...]}"
+   }
+  },
+  "tls-cert-watchdog": {
+   "command": "tls-cert-watchdog",
+   "file": "cert_watch.py",
+   "download": "tls-cert-watchdog.py",
+   "version": "2.1.0",
+   "tag": "v2.1.0",
+   "summary": "Check TLS certificates and server configuration for expiry and weak settings.",
+   "network": true,
+   "unreachable_exit": 1,
+   "legacy_flags": [],
+   "no_fail_on": null,
+   "fail_on": {
+    "values": [
+     "high",
+     "medium",
+     "low",
+     "never"
+    ],
+    "aliases": {},
+    "default": "high"
+   },
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "hosts"
+     ],
+     "dest": "hosts",
+     "positional": true,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "[scheme://]host[:port] to check (schemes: smtp, submission, imap, pop3, ftp, postgres, https)"
+    },
+    {
+     "flags": [
+      "--file"
+     ],
+     "dest": "file",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Target",
+     "help": "file with one [scheme://]host[:port] per line"
+    },
+    {
+     "flags": [
+      "--starttls"
+     ],
+     "dest": "starttls",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "smtp",
+      "imap",
+      "pop3",
+      "ftp",
+      "postgres",
+      "none"
+     ],
+     "default": null,
+     "metavar": null,
+     "required": false,
+     "group": "Target",
+     "help": "force a STARTTLS protocol for every target (default: from the scheme or well-known port)"
+    },
+    {
+     "flags": [
+      "--warn-days"
+     ],
+     "dest": "warn_days",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 14,
+     "metavar": "DAYS",
+     "required": false,
+     "group": "Checks",
+     "help": "HIGH-severity threshold for days until expiry (default 14)"
+    },
+    {
+     "flags": [
+      "--no-protocol-scan"
+     ],
+     "dest": "no_protocol_scan",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Checks",
+     "help": "don't try each TLS version separately (one handshake per host instead of five)"
+    },
+    {
+     "flags": [
+      "--ocsp"
+     ],
+     "dest": "ocsp",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Checks",
+     "help": "ask the certificate's OCSP responder whether it is revoked (needs the server's chain: Python 3.13+)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    },
+    {
+     "flags": [
+      "--chain"
+     ],
+     "dest": "chain",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "list every certificate the server sent (subject, issuer, expiry) in the text report (Python 3.13+)"
+    },
+    {
+     "flags": [
+      "--fail-on"
+     ],
+     "dest": "fail_on",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "high",
+      "medium",
+      "low",
+      "never"
+     ],
+     "default": "high",
+     "metavar": "{high,medium,low,never}",
+     "required": false,
+     "group": "Failing",
+     "help": "exit 1 when a finding is at or above this severity; never = always exit 0 for findings (default high). HIGH = expired or expiring within --warn-days, untrusted or mismatched, weak cipher, signature or key, a legacy protocol (not on STARTTLS), or a host that cannot be reached."
+    },
+    {
+     "flags": [
+      "--webhook"
+     ],
+     "dest": "webhook",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "URL",
+     "required": false,
+     "group": "Failing",
+     "help": "POST a JSON summary (Slack/Discord/Mattermost compatible) to URL when there are findings at or above --fail-on (not sent with --fail-on never)"
+    },
+    {
+     "flags": [
+      "--timeout"
+     ],
+     "dest": "timeout",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 10,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Network",
+     "help": "give up on each connection (and the webhook request) after SECONDS (default 10)"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "no finding at or above --fail-on"
+    },
+    {
+     "code": 1,
+     "meaning": "at least one finding at or above --fail-on; an unreachable host is a HIGH finding, so it exits 1 (this stays, no legacy line is printed)"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error (bad arguments, unreadable --file, bad host)"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": false,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/tls-cert-watchdog.git@v2.1.0"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/tls-cert-watchdog"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/tls-cert-watchdog"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/tls-cert-watchdog.py",
+     "python3 tls-cert-watchdog.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code` and `results` (one entry per host:\n`host`, `port`, `starttls`, `findings`, `ok`, ...). Before 2.0.0 the top level was the `results` list itself.\n\n```\n$ tls-cert-watchdog example.com --json\n{\"schema_version\": 1, \"tool\": \"tls-cert-watchdog\", \"version\": \"2.0.0\", \"exit_code\": 0, \"results\": [...]}\n$ tls-cert-watchdog example.com --quiet; echo $?\n1\n```"
+   }
+  },
+  "webhook-sig-verifier": {
+   "command": "webhook-sig-verifier",
+   "file": "webhook_sig_verifier.py",
+   "download": "webhook-sig-verifier.py",
+   "version": "1.4.0",
+   "tag": "v1.4.0",
+   "summary": "Verify a webhook signature locally, with no network access.",
+   "network": false,
+   "unreachable_exit": null,
+   "legacy_flags": [],
+   "no_fail_on": "the result is valid or invalid, not a severity",
+   "fail_on": null,
+   "flags": [
+    {
+     "flags": [
+      "--version"
+     ],
+     "dest": "version",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": "==SUPPRESS==",
+     "metavar": null,
+     "required": false,
+     "group": "options",
+     "help": "show program's version number and exit"
+    },
+    {
+     "flags": [
+      "--scheme"
+     ],
+     "dest": "scheme",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "github",
+      "stripe",
+      "slack",
+      "zoom",
+      "shopify",
+      "square",
+      "twilio",
+      "standard-webhooks",
+      "generic-sha256",
+      "generic-sha1",
+      "generic-sha512"
+     ],
+     "default": null,
+     "metavar": null,
+     "required": true,
+     "group": "Target",
+     "help": "the provider's signature scheme"
+    },
+    {
+     "flags": [
+      "--secret"
+     ],
+     "dest": "secret",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "SECRET",
+     "required": true,
+     "group": "Target",
+     "help": "the webhook signing secret (standard-webhooks: whsec_... or an Ed25519 whpk_... public key)"
+    },
+    {
+     "flags": [
+      "--signature"
+     ],
+     "dest": "signature",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "SIGNATURE",
+     "required": true,
+     "group": "Target",
+     "help": "the received signature header value"
+    },
+    {
+     "flags": [
+      "--payload"
+     ],
+     "dest": "payload",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "TEXT",
+     "required": false,
+     "group": "Target",
+     "help": "raw payload as a string (use --payload-file for exact bytes)"
+    },
+    {
+     "flags": [
+      "--payload-file"
+     ],
+     "dest": "payload_file",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "FILE",
+     "required": false,
+     "group": "Target",
+     "help": "file with the exact raw request body (default: read the payload from stdin)"
+    },
+    {
+     "flags": [
+      "--timestamp"
+     ],
+     "dest": "timestamp",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Checks",
+     "help": "slack/zoom/standard-webhooks: the request timestamp header"
+    },
+    {
+     "flags": [
+      "--webhook-id"
+     ],
+     "dest": "webhook_id",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "ID",
+     "required": false,
+     "group": "Checks",
+     "help": "standard-webhooks: the webhook-id header"
+    },
+    {
+     "flags": [
+      "--url"
+     ],
+     "dest": "url",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": null,
+     "metavar": "URL",
+     "required": false,
+     "group": "Checks",
+     "help": "square/twilio: the exact notification URL that was signed"
+    },
+    {
+     "flags": [
+      "--encoding"
+     ],
+     "dest": "encoding",
+     "positional": false,
+     "takes_value": true,
+     "choices": [
+      "hex",
+      "base64"
+     ],
+     "default": "hex",
+     "metavar": null,
+     "required": false,
+     "group": "Checks",
+     "help": "generic-*: how the signature is encoded (default hex)"
+    },
+    {
+     "flags": [
+      "--tolerance"
+     ],
+     "dest": "tolerance",
+     "positional": false,
+     "takes_value": true,
+     "choices": null,
+     "default": 300,
+     "metavar": "SECONDS",
+     "required": false,
+     "group": "Checks",
+     "help": "replay tolerance for the timestamp warning (default 300, the providers' default)"
+    },
+    {
+     "flags": [
+      "--json"
+     ],
+     "dest": "json",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print one JSON document instead of text"
+    },
+    {
+     "flags": [
+      "-q",
+      "--quiet"
+     ],
+     "dest": "quiet",
+     "positional": false,
+     "takes_value": false,
+     "choices": null,
+     "default": false,
+     "metavar": null,
+     "required": false,
+     "group": "Output",
+     "help": "print nothing on stdout; the exit code (and errors on stderr) are the result"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "meaning": "signature valid"
+    },
+    {
+     "code": 1,
+     "meaning": "signature invalid"
+    },
+    {
+     "code": 2,
+     "meaning": "usage or input error (bad arguments, a payload file that cannot be read)"
+    },
+    {
+     "code": 3,
+     "meaning": "unexpected error"
+    }
+   ],
+   "install": {
+    "pypi": false,
+    "pipx": [
+     "pipx install git+https://github.com/CanuteTheGreat/webhook-sig-verifier.git@v1.4.0"
+    ],
+    "brew": [
+     "brew tap canutethegreat/errant-tools",
+     "brew install canutethegreat/errant-tools/webhook-sig-verifier"
+    ],
+    "scoop": [
+     "scoop bucket add errant-tools https://github.com/CanuteTheGreat/scoop-errant-tools",
+     "scoop install errant-tools/webhook-sig-verifier"
+    ],
+    "download": [
+     "curl -fsSLO https://errant.solutions/downloads/webhook-sig-verifier.py",
+     "python3 webhook-sig-verifier.py --help"
+    ]
+   },
+   "extras": {
+    "contract_notes": "`--json` top-level keys: `schema_version`, `tool`, `version`, `exit_code`, `scheme`, `valid`, `notes`, `warnings`, `payload_bytes`.\n\n```\n$ webhook-sig-verifier --scheme generic-sha256 --secret s --payload hi --signature <hex> --json\n{\"schema_version\": 1, \"tool\": \"webhook-sig-verifier\", \"version\": \"1.3.0\", \"exit_code\": 0, \"valid\": true, ...}\n$ webhook-sig-verifier --quiet --scheme generic-sha256 --secret s --payload hi --signature 00; echo $?\n1\n```"
+   }
+  }
+ }
+}

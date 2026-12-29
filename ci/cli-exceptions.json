@@ -1,0 +1,50 @@
+[
+ {
+  "tool": "aws-waste-finder",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "cert-transparency-watcher",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "dns-hygiene-checker",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "docker-baseline-auditor",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "http-header-auditor",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "security-txt-auditor",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "sshd-hardening-auditor",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: an unreachable target has always exited 2 in this tool; kept for existing scripts, prints 'exit 2 (legacy: unreachable target)', becomes 3 in the next major version",
+  "recheck": "2027-07-01"
+ },
+ {
+  "tool": "tls-cert-watchdog",
+  "rule": "unreachable-exit-3",
+  "reason": "legacy: a host that cannot be reached is reported as a HIGH finding, so it exits 1 (documented, not removed)",
+  "recheck": "2027-07-01"
+ }
+]
