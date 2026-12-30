@@ -11,7 +11,7 @@ ci/release.py).
      finds no private key, token, personal mail address, home path or internal host name
   4. the contents list and the long description are printed (for the run log), `twine check` passes
   5. the PyPI name is free, or is already one of ours (never somebody else's)
-  6. only with UPLOAD=yes: twine upload (waits and goes on at HTTP 429), then PyPI's file hashes must equal the release's
+  6. only with UPLOAD=yes: twine upload (one try for a new project; an existing project waits and goes on at HTTP 429), then PyPI's file hashes must equal the release's
      and `pipx install NAME==VERSION` in a clean container must install it and run `--version`
 
 The token (PYPI_API_TOKEN) stays in the job environment: it is handed to twine by name, never on a command line, and
@@ -166,7 +166,7 @@ def review(name, version, whl_name, whl, sdist_name, sdist):
     print("content review: nothing found (name/version/author, no keys, tokens, personal mail addresses, home paths, internal hosts)", flush=True)
 
 
-def twine_container(files_dir, upload):
+def twine_container(files_dir, upload, new_project=False):
     """twine check always; twine upload (with the token handed over by name) only when asked. Returns nothing, exits on failure."""
     cname = "publish-%s-%s-%d" % (os.path.basename(ROOT), os.environ.get("GITHUB_RUN_ID", "local"), os.getpid())
     sh("docker", "run", "-d", "--name", cname, "--memory", "1g", "--cpus", "2", "--pids-limit", "512",
@@ -181,7 +181,10 @@ def twine_container(files_dir, upload):
         if not token:
             sys.exit("PYPI_API_TOKEN is not configured for this repo")
         env = dict(os.environ, TWINE_USERNAME="__token__", TWINE_PASSWORD=token)
-        waits = [0, 120, 300, 600, 900]
+        # A 429 on a project that does not exist yet is PyPI's limit on creating new projects: it is per day, and every
+        # further try can push it back (PM 2026-12-30). So: one try, then stop; the next call is made by a person or by
+        # the one scheduled retry, not by a loop. A project that exists already may wait and go on.
+        waits = [0] if new_project else [0, 120, 300, 600, 900]
         for attempt, wait in enumerate(waits):
             if wait:
                 print("PyPI said 429 (rate limit); waiting %ds before try %d" % (wait, attempt + 1), flush=True)
@@ -196,6 +199,9 @@ def twine_container(files_dir, upload):
                 return True
             flat = " ".join(out.split())
             if "429" in flat or "Too Many Requests" in flat:
+                if new_project:
+                    sys.exit("PYPI-429-NEW-PROJECT: PyPI answered 429 to the creation of a new project; one try only, nothing uploaded. "
+                             "The limit is per day: do not try again within 24 hours.")
                 continue
             if "too similar to an existing project" in flat:
                 sys.exit("PYPI-NAME-REFUSED: PyPI refuses this project name as too similar to an existing project; nothing uploaded")
@@ -214,7 +220,7 @@ def check_name(name, version, command):
     except urllib.error.HTTPError as e:
         if e.code == 404:
             print("PyPI name %s is free (new project)" % name, flush=True)
-            return
+            return True
         sys.exit("PyPI lookup failed: HTTP %d" % e.code)
     info = d["info"]
     urls = " ".join((info.get("project_urls") or {}).values()) + " " + (info.get("home_page") or "")
@@ -224,6 +230,7 @@ def check_name(name, version, command):
         sys.exit("PYPI-NAME-TAKEN: %s exists on PyPI and does not look like ours (author %r, urls %r): not touching it"
                  % (name, info.get("author_email"), urls[:200]))
     print("PyPI project %s exists and is ours (versions: %s)" % (name, ", ".join(sorted(d["releases"]))), flush=True)
+    return False
 
 
 def verify_on_pypi(name, version, command, want):
@@ -287,7 +294,7 @@ def main():
         want[fn] = sums[fn]
     print("wheel and sdist hash as SHA256SUMS lists them: " + json.dumps(want), flush=True)
     review(name, version, wheels[0], files[wheels[0]], sdists[0], files[sdists[0]])
-    check_name(name, version, command)
+    new_project = check_name(name, version, command)
     work = tempfile.mkdtemp(prefix="pubdist.")
     try:
         dist = os.path.join(work, "dist")
@@ -295,7 +302,7 @@ def main():
         for fn in want:
             with open(os.path.join(dist, fn), "wb") as f:
                 f.write(files[fn])
-        uploaded = twine_container(dist, upload)
+        uploaded = twine_container(dist, upload, new_project)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     if uploaded:
