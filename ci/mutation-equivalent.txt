@@ -18,3 +18,6 @@ docker_baseline_auditor.x_local_socket_path__mutmut_5 # os.environ.get("DOCKER_H
 docker_baseline_auditor.x_audit_container__mutmut_213 # (m.get("Propagation") or "") -> or "XXXX": the value is only tested for membership in ("shared", "rshared"), and neither "" nor "XXXX" is a member
 docker_baseline_auditor.x_audit_container__mutmut_576 # image.rsplit("/", 1)[-1] -> rsplit("/", 2)[-1]: [-1] is the text after the LAST "/" for any maxsplit >= 1, so the result is identical
 
+docker_baseline_auditor.x_build_parser__mutmut_187 # dropping what="a finding" from errant_add_fail_on: it is that function's default, the help text is identical
+docker_baseline_auditor.x_build_parser__mutmut_198 # --host-root is help=SUPPRESS: its metavar is never printed (usage, help and the missing-argument error do not use it)
+docker_baseline_auditor.x_build_parser__mutmut_203 # same: the metavar of the suppressed --host-root is never shown
