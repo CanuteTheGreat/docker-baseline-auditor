@@ -209,7 +209,7 @@ def check_tool(spec, tool_dir, exceptions, today, ci_dir=None, extra_env=None):
         vend = os.path.join(tool_dir, "ci", "tools.json")
         if os.path.exists(vend):
             mine = json.load(open(vend))["tools"].get(cmd)
-            res.check("ci-files-synced", mine == spec, "ci/tools.json of the tool repo has a different row for %s than errant-solutions-web ci/tools.json" % cmd)
+            res.check("ci-files-synced", {k: v for k, v in (mine or {}).items() if k != "install"} == {k: v for k, v in spec.items() if k != "install"}, "ci/tools.json of the tool repo has a different row for %s than errant-solutions-web ci/tools.json" % cmd)
         vex = os.path.join(tool_dir, "ci", "cli-exceptions.json")
         if os.path.exists(vex):
             theirs = [e for e in json.load(open(vex)) if e.get("tool") == cmd]

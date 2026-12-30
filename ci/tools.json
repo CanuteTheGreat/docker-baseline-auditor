@@ -220,8 +220,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/aws-waste-finder.git@v1.4.0",
-     "pipx install aws-waste-finder          # also published on PyPI"
+     "pipx install aws-waste-finder",
+     "pipx install git+https://github.com/CanuteTheGreat/aws-waste-finder.git@v1.4.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -534,8 +534,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/cert-transparency-watcher.git@v1.5.0",
-     "pipx install cert-transparency-watcher          # also published on PyPI"
+     "pipx install cert-transparency-watcher",
+     "pipx install git+https://github.com/CanuteTheGreat/cert-transparency-watcher.git@v1.5.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -716,8 +716,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/cron-sanity-checker.git@v1.4.0",
-     "pipx install cron-sanity-checker          # also published on PyPI"
+     "pipx install cron-sanity-checker",
+     "pipx install git+https://github.com/CanuteTheGreat/cron-sanity-checker.git@v1.4.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -968,8 +968,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/dns-hygiene-checker.git@v2.1.0",
-     "pipx install dns-hygiene-checker          # also published on PyPI"
+     "pipx install dns-hygiene-checker",
+     "pipx install git+https://github.com/CanuteTheGreat/dns-hygiene-checker.git@v2.1.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -1192,8 +1192,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/docker-baseline-auditor.git@v1.5.0",
-     "pipx install docker-baseline-auditor          # also published on PyPI"
+     "pipx install docker-baseline-auditor",
+     "pipx install git+https://github.com/CanuteTheGreat/docker-baseline-auditor.git@v1.5.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -1382,8 +1382,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/http-header-auditor.git@v2.1.0",
-     "pipx install http-header-auditor          # also published on PyPI"
+     "pipx install http-header-auditor",
+     "pipx install git+https://github.com/CanuteTheGreat/http-header-auditor.git@v2.1.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -1780,8 +1780,8 @@
    "install": {
     "pypi": true,
     "pipx": [
-     "pipx install git+https://github.com/CanuteTheGreat/mail-security-auditor.git@v2.1.0",
-     "pipx install mail-security-auditor          # also published on PyPI"
+     "pipx install mail-security-auditor",
+     "pipx install git+https://github.com/CanuteTheGreat/mail-security-auditor.git@v2.1.0"
     ],
     "brew": [
      "brew tap canutethegreat/errant-tools",
@@ -1979,8 +1979,9 @@
     }
    ],
    "install": {
-    "pypi": false,
+    "pypi": true,
     "pipx": [
+     "pipx install nginx-config-auditor",
      "pipx install git+https://github.com/CanuteTheGreat/nginx-config-auditor.git@v2.1.0"
     ],
     "brew": [
@@ -2151,8 +2152,9 @@
     }
    ],
    "install": {
-    "pypi": false,
+    "pypi": true,
     "pipx": [
+     "pipx install security-txt-auditor",
      "pipx install git+https://github.com/CanuteTheGreat/security-txt-auditor.git@v1.4.0"
     ],
     "brew": [
@@ -2391,8 +2393,9 @@
     }
    ],
    "install": {
-    "pypi": false,
+    "pypi": true,
     "pipx": [
+     "pipx install sshd-hardening-auditor",
      "pipx install git+https://github.com/CanuteTheGreat/sshd-hardening-auditor.git@v2.1.0"
     ],
     "brew": [
@@ -2649,8 +2652,9 @@
     }
    ],
    "install": {
-    "pypi": false,
+    "pypi": true,
     "pipx": [
+     "pipx install tls-cert-watchdog",
      "pipx install git+https://github.com/CanuteTheGreat/tls-cert-watchdog.git@v2.1.0"
     ],
     "brew": [
