@@ -121,6 +121,9 @@ SHARED_FILES = {"conformance.py": "conformance.py", "errant_cli.py": "errant_cli
                 "check_claims.py": "shared/check_claims.py",
                 "release.py": "shared/release.py", "install-channels.sh": "shared/install-channels.sh",
                 "run-tests.sh": "shared/run-tests.sh", "conformance.sh": "shared/conformance.sh"}
+# the manual PyPI publish (docs/CLI-STANDARD.md): identical wherever present (the pinned tags of 2026-12-29 predate it)
+PUBLISH_FILES = {"ci/publish_pypi.py": "shared/publish_pypi.py",
+                 ".forgejo/workflows/publish-pypi.yml": "shared/publish-pypi.yml"}
 
 
 def check_tool(spec, tool_dir, exceptions, today, ci_dir=None, extra_env=None):
@@ -192,6 +195,12 @@ def check_tool(spec, tool_dir, exceptions, today, ci_dir=None, extra_env=None):
             if os.path.exists(a):
                 res.check("ci-files-synced", os.path.exists(b) and open(a, "rb").read() == open(b, "rb").read(),
                           "ci/%s differs from errant-solutions-web ci/%s (run ci/sync-errant-cli.py --files)" % (name, src))
+
+        for dst, src in sorted(PUBLISH_FILES.items()):
+            a, b = os.path.join(ci_dir, src), os.path.join(tool_dir, dst)
+            if os.path.exists(a) and os.path.exists(b):
+                res.check("ci-files-synced", open(a, "rb").read() == open(b, "rb").read(),
+                          "%s differs from errant-solutions-web ci/%s (run ci/sync-errant-cli.py --files)" % (dst, src))
 
         vend = os.path.join(tool_dir, "ci", "tools.json")
         if os.path.exists(vend):

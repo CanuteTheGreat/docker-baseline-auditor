@@ -1,0 +1,29 @@
+name: publish-pypi
+
+# Manual: publish the files of an already verified Forgejo release (vX.Y.Z) to PyPI, once. Run it with the tag as input;
+# `upload` must be "yes" to upload (anything else only verifies and reviews). A tag push never publishes (ci/release.py).
+# The same wheel and sdist that ci/release.py built and signed are used, no new build; see ci/publish_pypi.py.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag to publish, e.g. v1.4.0"
+        required: true
+      upload:
+        description: "yes = upload to PyPI; anything else = verify and review only"
+        required: false
+        default: "no"
+
+jobs:
+  publish:
+    runs-on: colo-light-x86_64
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the release files and publish them
+        env:
+          FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag }}
+          UPLOAD: ${{ github.event.inputs.upload }}
+        run: python3 ci/publish_pypi.py "$RELEASE_TAG"
