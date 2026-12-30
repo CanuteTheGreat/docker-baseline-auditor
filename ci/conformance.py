@@ -123,6 +123,9 @@ SHARED_FILES = {"conformance.py": "conformance.py", "errant_cli.py": "errant_cli
                 "release.py": "shared/release.py", "install-channels.sh": "shared/install-channels.sh",
                 "run-tests.sh": "shared/run-tests.sh", "conformance.sh": "shared/conformance.sh"}
 # the manual PyPI publish (docs/CLI-STANDARD.md): identical wherever present (the pinned tags of 2026-12-29 predate it)
+# the tests of the shared block and the list of its proven-equivalent mutants (@MODULE@ = the tool's module): identical wherever present
+PARSER_FILES = {"tests/test_errant_parser.py": "shared/test_errant_parser.py",
+                "ci/mutation-equivalent-errant.txt": "shared/mutation-equivalent-errant.txt"}
 PUBLISH_FILES = {"ci/publish_pypi.py": "shared/publish_pypi.py",
                  ".forgejo/workflows/publish-pypi.yml": "shared/publish-pypi.yml"}
 
@@ -204,6 +207,13 @@ def check_tool(spec, tool_dir, exceptions, today, ci_dir=None, extra_env=None):
             a, b = os.path.join(ci_dir, src), os.path.join(tool_dir, dst)
             if os.path.exists(a) and os.path.exists(b):
                 res.check("ci-files-synced", open(a, "rb").read() == open(b, "rb").read(),
+                          "%s differs from errant-solutions-web ci/%s (run ci/sync-errant-cli.py --files)" % (dst, src))
+
+        module = os.path.basename(path)[:-3]
+        for dst, src in sorted(PARSER_FILES.items()):
+            a, b = os.path.join(ci_dir, src), os.path.join(tool_dir, dst)
+            if os.path.exists(a) and os.path.exists(b):
+                res.check("ci-files-synced", open(a, encoding="utf-8").read().replace("@MODULE@", module) == open(b, encoding="utf-8").read(),
                           "%s differs from errant-solutions-web ci/%s (run ci/sync-errant-cli.py --files)" % (dst, src))
 
         vend = os.path.join(tool_dir, "ci", "tools.json")

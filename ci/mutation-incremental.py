@@ -510,9 +510,8 @@ def cmd_gate(a):
         print(f"mutation gate {a.id}: full run recorded ({len(cur)} survivor(s)); baseline -> {head[:10]}")
         return
     known = set(b.get("survivors", []))
-    # repo-level list of proven-equivalent mutants (one key per line, "# reason" after it): never "new"
-    eq = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutation-equivalent.txt")
-    if os.path.exists(eq):
+    # repo-level lists of proven-equivalent mutants (ci/mutation-equivalent*.txt: one key per line, "# reason" after it): never "new"
+    for eq in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutation-equivalent*.txt"))):
         with open(eq, encoding="utf-8") as f:
             known |= {ln.split("#")[0].strip() for ln in f if ln.split("#")[0].strip()}
     new = sorted(cur - known)

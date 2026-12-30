@@ -1,0 +1,19 @@
+# Known-equivalent mutants of the shared errant_cli block (ci/errant_cli.py): no test can tell them from the original code,
+# because no user can see a difference. The incremental mutation gate (ci/mutation-incremental.py gate) reads every
+# ci/mutation-equivalent*.txt as known survivors. Format: <mutmut key> # reason (the module name is this tool's).
+# Same file in every tool (source: errant-solutions-web ci/shared/mutation-equivalent-errant.txt, docker_baseline_auditor = the tool's
+# module, written by ci/sync-errant-cli.py --files). Every other mutant of the block is killed by tests/test_errant_parser.py:
+# do NOT add a mutant here without proving it equivalent; the floor in ci/mutation-min-score is unchanged.
+docker_baseline_auditor.x_errant_positive_seconds__mutmut_14 # float("INF"): float() ignores case, same infinity as float("inf")
+docker_baseline_auditor.x_errant_severity_reaches__mutmut_14 # "high": 4 instead of 3: only the order low < medium < high is used
+docker_baseline_auditor.xǁErrantFormatterǁ_fill_text__mutmut_37 # break_long_words=None instead of False: textwrap only tests it for truth, None and False are both false
+docker_baseline_auditor.xǁErrantFormatterǁ_fill_text__mutmut_38 # break_on_hyphens=None instead of False: textwrap only tests it for truth, None and False are both false
+docker_baseline_auditor.xǁErrantParserǁ_ec_check_flags__mutmut_23 # tok.split("=")[0] without maxsplit 1: only element [0] is used, the same text
+docker_baseline_auditor.xǁErrantParserǁ_ec_check_flags__mutmut_26 # tok.split("=", 2)[0] instead of 1: only element [0] is used, the same text
+docker_baseline_auditor.xǁErrantParserǁ_ec_check_flags__mutmut_48 # get_close_matches without cutoff=0.6: 0.6 is difflib's default cutoff
+docker_baseline_auditor.xǁErrantParserǁerror__mutmut_29 # self.fail(msg, None): fail() turns a missing todo into the same self._ec_hint()
+docker_baseline_auditor.xǁErrantParserǁerror__mutmut_31 # self.fail(msg) without the todo: fail() turns a missing todo into the same self._ec_hint()
+docker_baseline_auditor.xǁErrantParserǁerror__mutmut_175 # self.fail(msg, None): fail() turns a missing todo into the same self._ec_hint()
+docker_baseline_auditor.xǁErrantParserǁerror__mutmut_177 # self.fail(msg) without the todo: fail() turns a missing todo into the same self._ec_hint()
+docker_baseline_auditor.xǁErrantParserǁerror__mutmut_189 # self.fail(msg, None): fail() turns a missing todo into the same self._ec_hint()
+docker_baseline_auditor.xǁErrantParserǁerror__mutmut_191 # self.fail(msg) without the todo: fail() turns a missing todo into the same self._ec_hint()
