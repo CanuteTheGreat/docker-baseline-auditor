@@ -129,7 +129,7 @@ class ErrantParser(_ec_argparse.ArgumentParser):
     `<command>: error: <what> (<what to do>)`, exit code 2 for every usage error."""
 
     def __init__(self, *args, **kwargs):
-        # no allow_abbrev=False: before Python 3.8 it also refuses `-n5` and `-vq`; _ec_check_flags rejects abbreviations itself
+        kwargs.setdefault("allow_abbrev", False)
         kwargs.setdefault("formatter_class", ErrantFormatter)
         self._ec_help_on_empty = kwargs.pop("help_on_empty", True)
         super().__init__(*args, **kwargs)
