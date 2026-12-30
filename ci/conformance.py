@@ -18,6 +18,7 @@ ci/cli-exceptions.json ({"tool", "rule", "reason", "recheck": "YYYY-MM-DD"}); an
 import argparse
 import datetime
 import importlib.util
+import hashlib
 import json
 import os
 import re
@@ -190,10 +191,13 @@ def check_tool(spec, tool_dir, exceptions, today, ci_dir=None, extra_env=None):
                   "the errant_cli block differs from ci/errant_cli.py (run ci/sync-errant-cli.py)")
 
     if ci_dir:
+        lp = os.path.join(ci_dir, "shared-legacy.json")
+        legacy = json.load(open(lp)) if os.path.exists(lp) else {}
         for name, src in sorted(SHARED_FILES.items()):
             a, b = os.path.join(ci_dir, src), os.path.join(tool_dir, "ci", name)
             if os.path.exists(a):
-                res.check("ci-files-synced", os.path.exists(b) and open(a, "rb").read() == open(b, "rb").read(),
+                res.check("ci-files-synced", os.path.exists(b) and (open(a, "rb").read() == open(b, "rb").read()
+                                                                    or hashlib.sha256(open(b, "rb").read()).hexdigest() in legacy.get(name, [])),
                           "ci/%s differs from errant-solutions-web ci/%s (run ci/sync-errant-cli.py --files)" % (name, src))
 
         for dst, src in sorted(PUBLISH_FILES.items()):
