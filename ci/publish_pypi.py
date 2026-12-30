@@ -8,7 +8,7 @@ ci/release.py).
   1. the release for the tag exists and holds SHA256SUMS, SHA256SUMS.asc, one wheel and one sdist
   2. SHA256SUMS.asc verifies with gpgv against keys/release-signing.asc, and the wheel and sdist hash as listed
   3. the metadata names this project and version, the author is Errant Solutions, and a scan of the wheel and the sdist
-     finds no private key, token, personal name or mail address, home path or internal host name
+     finds no private key, token, personal mail address, home path or internal host name
   4. the contents list and the long description are printed (for the run log), `twine check` passes
   5. the PyPI name is free, or is already one of ours (never somebody else's)
   6. only with UPLOAD=yes: twine upload (waits and goes on at HTTP 429), then PyPI's file hashes must equal the release's
@@ -41,11 +41,12 @@ DENY = [
     (r"pypi-AgEI[A-Za-z0-9_-]{20,}", "a PyPI token"),
     (r"\bAKIA[0-9A-Z]{16}\b", "an AWS access key id"),
     (r"\bghp_[A-Za-z0-9]{30,}\b", "a GitHub token"),
-    (r"(?i)\bron[ .]farrer\b|farrer@|@gmail\.com", "a personal name or mail address"),
+    # the owner's name in a LICENSE copyright line is not a finding (owner approved publishing 2026-12-29); mail addresses are
+    (r"(?i)farrer@|@gmail\.com", "a personal mail address"),
     (r"(?i)/home/[a-z][\w-]*/|/Users/[A-Za-z][\w-]*/", "a home directory path"),
     (r"(?i)\b(rw-man-\d+\w*|rw-server-\d+|crystalcave|redweek\.internal)\b", "an internal host name"),
 ]
-# test fixtures may hold fake keys (AKIA...FAKE...), so the tests directory is scanned for keys, tokens and personal names only
+# test fixtures may hold fake keys (AKIA...FAKE...), so the tests directory is scanned for keys, tokens and personal mail addresses only
 SECRET_ONLY = [DENY[0], DENY[1], DENY[3], DENY[4]]
 
 
@@ -162,7 +163,7 @@ def review(name, version, whl_name, whl, sdist_name, sdist):
                 problems.append("%s holds %s (%r)" % (key, what, m.group(0)[:40]))
     if problems:
         sys.exit("REFUSED, not publishing %s %s:\n  - " % (name, version) + "\n  - ".join(problems))
-    print("content review: nothing found (name/version/author, no keys, tokens, personal names, home paths, internal hosts)", flush=True)
+    print("content review: nothing found (name/version/author, no keys, tokens, personal mail addresses, home paths, internal hosts)", flush=True)
 
 
 def twine_container(files_dir, upload):
