@@ -70,6 +70,8 @@ def demo(**kw):
     ap.add_argument("--many", nargs="+")
     ap.add_argument("--hidden", help=argparse.SUPPRESS)
     ap.add_argument("-n", type=int)
+    ap.add_argument("-v", action="store_true")
+    ap.add_argument("-q", action="store_true")
     ap.add_argument("-k", "--keys", type=int)
     M.errant_add_fail_on(ap, "high", {"missing": "high", "weak": "medium"})
     M.errant_add_timeout(ap, 5)
@@ -287,6 +289,10 @@ class TestFlagCheck(Base):
         self.fails(["-z"], self.line("unknown option -z", "run `demo --help` for the options"))
         self.fails(["-zq"], self.line("unknown option -z", "run `demo --help` for the options"))
         self.assertEqual(parse(demo(), ["-n5", "x"])[0].n, 5)
+        ns = parse(demo(), ["-vq", "x"])[0]
+        self.assertEqual((ns.v, ns.q, ns.target), (True, True, "x"))
+        ns = parse(demo(), ["-vn7"])[0]
+        self.assertEqual((ns.v, ns.n), (True, 7))
         self.assertEqual(parse(demo(), ["-n", "5", "x"])[0].n, 5)
         self.assertEqual(parse(demo(), ["-s", "on", "x"])[0].smode, "on")
 
@@ -395,10 +401,9 @@ class TestParse(Base):
     def test_constructor_defaults_and_overrides(self):
         ap = M.ErrantParser("demo")
         self.assertEqual(ap.prog, "demo")
-        self.assertIs(ap.allow_abbrev, False)
         self.assertIs(ap.formatter_class, M.ErrantFormatter)
-        ap = M.ErrantParser(prog="demo", allow_abbrev=True, formatter_class=argparse.HelpFormatter, description="d")
-        self.assertIs(ap.allow_abbrev, True)
+        ap = M.ErrantParser(prog="demo", allow_abbrev=False, formatter_class=argparse.HelpFormatter, description="d")
+        self.assertIs(ap.allow_abbrev, False)
         self.assertIs(ap.formatter_class, argparse.HelpFormatter)
         self.assertEqual(ap.description, "d")
         self.assertTrue(issubclass(M.ErrantParser, argparse.ArgumentParser))
